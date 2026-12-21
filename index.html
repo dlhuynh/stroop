@@ -93,7 +93,7 @@
   @keyframes tryHand { 0%, 100% { opacity:1; } 50% { opacity:.15; } }
   @keyframes tryPulse { 0%, 100% { stroke-opacity:1; } 50% { stroke-opacity:.35; } }
   .ilead { margin:4px auto 8px; max-width:620px; font-size:1rem; color:#444; }
-  .icap { margin:4px 0 0; font-weight:600; color:#555; font-size:1rem; transition:opacity .25s; }
+  .icap { margin:6px 0 4px; font-weight:700; color:#1f5fbf; font-size:1.55rem; line-height:1.3; transition:opacity .25s; }
   @keyframes ist1 { 0% { opacity:0; } 4%, 92% { opacity:1; } 100% { opacity:0; } }
   @keyframes ist2 { 0%, 32% { opacity:0; } 38%, 92% { opacity:1; } 100% { opacity:0; } }
   @media (prefers-reduced-motion: reduce) { .ist, .ist2s { animation:none; opacity:1; } .b0 { opacity:0 !important; } }
@@ -103,8 +103,8 @@
     .instrBox h1 { font-size:1.05rem; margin:0 0 2px; }
     .instrFig { max-height:calc(100vh - 96px); max-height:calc(100dvh - 96px); }
     #instr2 .instrFig { max-height:calc(100vh - 72px); max-height:calc(100dvh - 72px); }
-    #instr .instrFig { max-height:calc(100vh - 148px); max-height:calc(100dvh - 148px); }
-    .icap { font-size:.85rem; margin:0; }
+    #instr .instrFig { max-height:calc(100vh - 122px); max-height:calc(100dvh - 122px); }
+    .icap { font-size:1.05rem; margin:0 0 2px; }
     .ilead { font-size:.85rem; margin:0 auto 2px; }
     .instrBox .actions { margin-top:10px !important; }
     .instrBox .actions button { padding:7px 14px; font-size:.95rem; }
@@ -118,7 +118,7 @@
 <section id="setup" class="screen active">
 <div class="panel">
   <h1>Stroop · Spatial-Cue Device Calibration</h1>
-  <p class="sub"><b>Build 2026-12-21c</b> · Configure the session, then start. All data stay in this browser until you export or upload. Other tasks: <a href="https://dlhuynh.github.io/trails-a/">Trails A</a> · <a href="https://dlhuynh.github.io/dss_testing/">DSS</a></p>
+  <p class="sub"><b>Build 2026-12-21d</b> · Configure the session, then start. All data stay in this browser until you export or upload. Other tasks: <a href="https://dlhuynh.github.io/trails-a/">Trails A</a> · <a href="https://dlhuynh.github.io/dss_testing/">DSS</a></p>
 
   <fieldset>
     <legend>Session</legend>
@@ -257,8 +257,7 @@
 <section id="instr" class="screen">
   <div class="instrWrap"><div class="instrBox">
     <h1>How to play</h1>
-    <p class="ilead" id="instrLead">The task is always the same: tap the word that matches the word in the box. The words can be black, in their own color, or in a different color — the color doesn’t matter. You’ll practise a few first.</p>
-    <p class="icap" id="instrCap">Example: black words</p>
+    <p class="icap" id="instrCap">Tap the word that matches the box</p>
     <div id="fig1"></div>
     <div class="actions" style="justify-content:center;margin-top:30px">
       <button id="instrOk">I understand</button>
@@ -918,7 +917,7 @@ const EX = { target: 'BLUE', words: ['ORANGE', 'PURPLE', 'GREEN', 'BLUE', 'PINK'
 // the how-to-play figure cycles the same grid through the three kinds of trial; the highlighted answer never changes
 const EX_INKS = { neutral: Array(12).fill(null), congruent: EX.words.slice(),
   incongruent: ['GREEN', 'BLUE', 'PINK', 'RED', 'ORANGE', 'BLUE', 'PURPLE', 'PINK', 'GREEN', 'ORANGE', 'PURPLE', 'BLUE'] };
-const EX_CAP = { neutral: 'Example: black words', congruent: 'Example: each word in its own color', incongruent: 'Example: words in a different color' };
+const EX_CAP = { neutral: 'Tap the word that matches the box', congruent: 'Words in color? Same task', incongruent: 'Colors don\u2019t match? Ignore the color' };
 const EX2 = { target: 'GREEN', words: ['PINK', 'RED', 'PURPLE', 'ORANGE', 'BLUE', 'PINK', 'RED', 'PURPLE', 'GREEN', 'BLUE', 'ORANGE', 'RED'], inks: Array(12).fill(null), ans: 8 };
 // pointing hand (Material Icons "touch_app", Apache-2.0), 24x24, fingertip at (11.5, 5)
 const HAND = 'M10 7.5c0-.83.67-1.5 1.5-1.5S13 6.67 13 7.5v6h1.76c.19 0 .37.04.54.11l4.54 2.26c.53.22.91.76.91 1.38 0 .06-.01.13-.02.2l-.75 5.27c-.11.73-.69 1.28-1.44 1.28h-6.79c-.41 0-.79-.17-1.06-.44l-4.94-4.94.79-.8c.2-.2.48-.33.79-.33.09 0 .16.02.24.03l3.43.72V7.5z';
