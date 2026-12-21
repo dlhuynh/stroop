@@ -102,6 +102,8 @@
     .instrBox h1 { font-size:1.05rem; margin:0 0 2px; }
     .instrFig { max-height:calc(100vh - 96px); max-height:calc(100dvh - 96px); }
     #instr2 .instrFig { max-height:calc(100vh - 72px); max-height:calc(100dvh - 72px); }
+    #instr .instrFig { max-height:calc(100vh - 124px); max-height:calc(100dvh - 124px); }
+    .ilead { font-size:.85rem; margin:0 auto 2px; }
     .instrBox .actions { margin-top:10px !important; }
     .instrBox .actions button { padding:7px 14px; font-size:.95rem; }
   }
@@ -114,7 +116,7 @@
 <section id="setup" class="screen active">
 <div class="panel">
   <h1>Stroop · Spatial-Cue Device Calibration</h1>
-  <p class="sub"><b>Build 2026-12-21a</b> · Configure the session, then start. All data stay in this browser until you export or upload. Other tasks: <a href="https://dlhuynh.github.io/trails-a/">Trails A</a> · <a href="https://dlhuynh.github.io/dss_testing/">DSS</a></p>
+  <p class="sub"><b>Build 2026-12-21b</b> · Configure the session, then start. All data stay in this browser until you export or upload. Other tasks: <a href="https://dlhuynh.github.io/trails-a/">Trails A</a> · <a href="https://dlhuynh.github.io/dss_testing/">DSS</a></p>
 
   <fieldset>
     <legend>Session</legend>
@@ -189,10 +191,10 @@
 
   <fieldset>
     <legend>Session structure</legend>
-    <div class="row"><label for="nTrials">Trials per condition</label><input id="nTrials" type="number" min="1" max="60" value="10" style="max-width:120px"></div>
-    <div class="row"><label for="nPractice">Practice trials per condition</label>
-      <div><input id="nPractice" type="number" min="0" max="20" value="3" style="max-width:120px"> <span class="note">before each condition (0 = no practice)</span></div></div>
-    <div class="row"><label>Condition order</label>
+    <div class="row"><label for="nTrials">Test trials per type</label><input id="nTrials" type="number" min="1" max="60" value="10" style="max-width:120px"></div>
+    <div class="row"><label for="nPractice">Practice trials per type</label>
+      <div><input id="nPractice" type="number" min="0" max="20" value="3" style="max-width:120px"> <span class="note">one practice run before the test with this many of each type (0 = no practice)</span></div></div>
+    <div class="row"><label>Type order</label>
       <div class="seg">
         <label><input type="radio" name="order" value="fixed" checked><span>Neutral → Congruent → Incongruent</span></label>
         <label><input type="radio" name="order" value="random"><span>Random order</span></label>
@@ -207,9 +209,9 @@
     <div class="row"><label for="itiMs">Gap between trials (ms)</label>
       <div><input id="itiMs" type="number" min="0" max="2000" step="50" value="0" style="max-width:120px"> <span class="note">blank screen between trials (0 = next stimulus appears immediately)</span></div></div>
     <div class="row"><label for="cdSecs">Countdown</label>
-      <div><input id="cdSecs" type="number" min="0" max="10" step="1" value="5" style="max-width:120px"> <span class="note">seconds of countdown before each practice and each condition (0 = off)</span></div></div>
+      <div><input id="cdSecs" type="number" min="0" max="10" step="1" value="5" style="max-width:120px"> <span class="note">seconds of countdown before the practice and before the test (0 = off)</span></div></div>
     <div class="row"><label for="hudOpt">Progress</label>
-      <div><label><input id="hudOpt" type="checkbox" checked> show part and trial count during the task</label></div></div>
+      <div><label><input id="hudOpt" type="checkbox" checked> show practice / trial count during the task</label></div></div>
     <div class="row"><label for="landOpt">Landscape</label>
       <div><label><input id="landOpt" type="checkbox"> require landscape: ask the participant to rotate the device first</label></div></div>
     <div class="row"><label for="readyDelay">Delay after rotation (ms)</label>
@@ -238,6 +240,7 @@
     <ul>
       <li><b>Task.</b> A word is shown in a box at the top (always black). Below are 12 words (4 rows × 3 columns); the participant taps the one word that says the same thing as the box, whatever its ink color. Words: RED, ORANGE, PINK, PURPLE, BLUE, GREEN.</li>
       <li><b>Conditions.</b> Neutral: all words black. Congruent: every word is printed in the color it names. Incongruent: every word is printed in a different color from the one it names, including the correct word; at least two other words are printed in the target's color. The target word appears exactly once; it never repeats on consecutive trials.</li>
+      <li><b>Structure.</b> One practice run (default 3 trials of each type, in the type order) and then one continuous test (default 10 neutral, then 10 congruent, then 10 incongruent) with no breaks or extra instructions between types.</li>
       <li><b>Trial.</b> Each stimulus is drawn inside a <code>requestAnimationFrame</code> callback; that callback's timestamp is the stimulus onset.</li>
       <li><b>Response.</b> <code>pointerdown</code> anywhere in a word's cell (one column × one row); <code>event.timeStamp</code> is the response time. Taps outside the grid are logged as <code>off_target</code> and do not end the trial.</li>
       <li><b>RT</b> = response time − stimulus onset. <code>rt_minus_cue_ms</code> subtracts the measured on-screen cue duration.</li>
@@ -252,6 +255,7 @@
 <section id="instr" class="screen">
   <div class="instrWrap"><div class="instrBox">
     <h1>How to play</h1>
+    <p class="ilead" id="instrLead">The words may be black or printed in colors. The colors don’t matter: always tap the word that matches the word in the box. You’ll practise a few first.</p>
     <div id="fig1"></div>
     <div class="actions" style="justify-content:center;margin-top:30px">
       <button id="instrOk">I understand</button>
@@ -273,27 +277,15 @@
   <div id="demoCue" class="ph" style="position:fixed;inset:0;pointer-events:none;z-index:5"><div class="cueIn"></div></div>
 </section>
 
-<!-- ============ PART INTRO (before conditions 2 and 3) ============ -->
-<section id="blockIntro" class="screen">
-  <div class="instrWrap"><div class="instrBox">
-    <h1 id="biTitle"></h1>
-    <p class="ilead" id="biText"></p>
-    <div id="biFig"></div>
-    <div class="actions" style="justify-content:center;margin-top:24px">
-      <button id="biStart">Start practice</button>
-    </div>
-  </div></div>
-</section>
-
 <!-- ============ PRACTICE DONE ============ -->
 <section id="pracDone" class="screen">
   <div class="bigmsg"><div class="box">
-    <h1>Practice complete</h1>
+    <h1>Practice done</h1>
     <p id="pracDoneText"></p>
     <p id="pracDoneTest"></p>
     <div class="actions" style="justify-content:center">
       <button class="secondary" id="pracAgain">Practice again</button>
-      <button id="startTest">Start</button>
+      <button id="startTest">Start the test</button>
     </div>
   </div></div>
 </section>
@@ -487,7 +479,7 @@ const COLUMNS = [
   'condition','cue_type','cue_duration_ms_nominal','cue_window_w','cue_window_h','cue_window_w_px','cue_window_h_px','cue_style','cue_ring','cue_dim_alpha','cue_feather','cue_jitter','cue_onset_delay_ms',
   'scale_frac','word_scale','box_scale','col_spacing','row_spacing','col_pitch_px','row_pitch_px','word_font_px',
   'err_mode','iti_ms','countdown_s','n_practice','n_trials','block_order_setting','block_sequence',
-  'block_index','stroop_condition','phase','practice_round','trial_number','attempt_in_trial',
+  'block_index','stroop_condition','trial_in_condition','phase','practice_round','trial_number','attempt_in_trial',
   'target_word','target_cell','target_row','target_col','target_ink','grid_words','grid_inks','n_other_words_in_target_ink',
   'response_cell','response_word','response_ink','response_type','correct','first_attempt_correct',
   'tap_x','tap_y','trial_onset_raf_ts','trial_onset_now','phase_start_ts','trial_onset_elapsed_ms',
@@ -561,7 +553,7 @@ $('upTest').addEventListener('click', async () => {
 });
 
 /* ---------------- state ---------------- */
-const state = { settings: null, envRow: null, sessionStartIso: null, blocks: [], blockIdx: 0, practiceRound: 0, running: false, ph: null, trial: null };
+const state = { settings: null, envRow: null, sessionStartIso: null, blocks: [], practiceRound: 0, running: false, ph: null, trial: null };
 
 /* ---------------- stimulus generation ---------------- */
 // One trial: target word (appears exactly once in the grid), 11 other words (each at most 3 times), inks by condition.
@@ -608,9 +600,8 @@ function renderTrial(t) {
 }
 function updateHUD() {
   const S = state.settings, ph = state.ph; if (!ph) return;
-  const part = `Part ${state.blockIdx + 1}/${state.blocks.length}`;
-  if (ph.phase === 'practice') hudEl.textContent = `${part} \u00b7 Practice ${Math.min(ph.trialsDone + 1, S.n_practice)}/${S.n_practice}`;
-  else hudEl.textContent = `${part} \u00b7 ${Math.min(ph.trialsDone + 1, S.n_trials)}/${S.n_trials}`;
+  const n = ph.seq.length, k = Math.min(ph.trialsDone + 1, n);
+  hudEl.textContent = ph.phase === 'practice' ? `Practice ${k}/${n}` : `${k}/${n}`;
 }
 
 /* ---------------- rectangular cue (same drawing as Trails A / DSS) ---------------- */
@@ -679,7 +670,8 @@ function abortCue(c, reason) {
 /* ---------------- trials ---------------- */
 function presentNext() {
   const S = state.settings, ph = state.ph, prev = state.trial;
-  const t = { g: makeGrid(ph.cond, prev ? prev.g.target : null), number: ph.trialsDone + 1, attempts: 0, firstCorrect: null, rows: [], onsetRaf: null, onsetNow: null, prevRespTs: null, cue: null };
+  const cond = ph.seq[ph.trialsDone];
+  const t = { cond, inCond: ph.seq.slice(0, ph.trialsDone + 1).filter(c => c === cond).length, g: makeGrid(cond, prev ? prev.g.target : null), number: ph.trialsDone + 1, attempts: 0, firstCorrect: null, rows: [], onsetRaf: null, onsetNow: null, prevRespTs: null, cue: null };
   state.trial = t; state.accepting = false;
   const gapUntil = now() + (prev ? S.iti_ms : 0);
   if (prev && S.iti_ms > 0) arenaEl.style.visibility = 'hidden';
@@ -693,13 +685,13 @@ function presentNext() {
   requestAnimationFrame(draw);
 }
 function startPhase(phase) {
-  const S = state.settings, cond = state.blocks[state.blockIdx];
+  const S = state.settings, n = phase === 'practice' ? S.n_practice : S.n_trials;
   if (phase === 'practice') state.practiceRound++;
   buildTaskDOM(); placeTaskDOM();
   arenaEl.style.visibility = 'hidden'; cueEl.style.visibility = 'hidden';
   $('task').classList.toggle('clean', !S.show_hud); $('rotOverlay').style.display = 'none';
   { const dn = S.device_category === 'Tablet' ? 'tablet' : 'phone'; $('rotOvTitle').textContent = `Please turn your ${dn} back sideways`; $('rotOvText').textContent = `The task will continue when the ${dn} is horizontal.`; }
-  state.ph = { phase, cond, block: state.blockIdx + 1, round: phase === 'practice' ? state.practiceRound : '', trialsDone: 0, startTs: null, hidden: false, orientationLost: false, rows: [] };
+  state.ph = { phase, seq: state.blocks.flatMap(c => Array(n).fill(c)), round: phase === 'practice' ? state.practiceRound : '', trialsDone: 0, startTs: null, hidden: false, orientationLost: false, rows: [] };
   state.trial = null; hudEl.textContent = '';
   show('task');
   requestAnimationFrame(() => requestAnimationFrame(ts => { state.ph.startTs = ts; state.running = true; presentNext(); }));
@@ -726,7 +718,7 @@ function onPointerDown(e) {
     ...state.envRow, pointer_type: e.pointerType, viewport_w: window.innerWidth, viewport_h: window.innerHeight,
     col_pitch_px: r3(lay.P), row_pitch_px: r3(lay.R), word_font_px: r3(lay.font),
     cue_window_w_px: S.condition === 'Controlled' ? r3(S.cue_w * lay.P) : '', cue_window_h_px: S.condition === 'Controlled' ? r3(S.cue_h * lay.R) : '',
-    block_index: ph.block, stroop_condition: ph.cond, phase: ph.phase, practice_round: ph.round, trial_number: t.number, attempt_in_trial: cell == null ? '' : t.attempts + 1,
+    block_index: state.blocks.indexOf(t.cond) + 1, stroop_condition: t.cond, trial_in_condition: t.inCond, phase: ph.phase, practice_round: ph.round, trial_number: t.number, attempt_in_trial: cell == null ? '' : t.attempts + 1,
     target_word: g.target, target_cell: g.ans + 1, target_row: Math.floor(g.ans / NCOL) + 1, target_col: g.ans % NCOL + 1, target_ink: g.inks[g.ans] || 'BLACK',
     grid_words: g.words.join(' '), grid_inks: g.inks.map(c => c || 'BLACK').join(' '),
     n_other_words_in_target_ink: g.inks.filter((c, i) => i !== g.ans && c === g.target).length,
@@ -748,8 +740,7 @@ function onPointerDown(e) {
     if (type === 'wrong') { w.classList.add('wrong'); setTimeout(() => w.classList.remove('wrong'), 200); }
     else { w.classList.add('press'); setTimeout(() => w.classList.remove('press'), 120); }
     ph.trialsDone++;
-    const n = ph.phase === 'practice' ? S.n_practice : S.n_trials;
-    if (ph.trialsDone >= n) { setTimeout(() => endPhase(ph.phase === 'practice' ? 'practice_complete' : 'block_complete'), 150); state.accepting = false; return; }
+    if (ph.trialsDone >= ph.seq.length) { setTimeout(() => endPhase(ph.phase === 'practice' ? 'practice_complete' : 'test_complete'), 150); state.accepting = false; return; }
     presentNext();
   } else {
     w.classList.add('wrong'); setTimeout(() => w.classList.remove('wrong'), 250);
@@ -787,16 +778,14 @@ function endPhase(reason) {
   cueEl.style.visibility = 'hidden';
   finalizeRows(ph);
   arenaEl.style.visibility = 'hidden';
-  const S = state.settings, part = state.blockIdx + 1;
+  const S = state.settings;
   if (reason === 'practice_complete') {
     const st = phaseStats(ph.rows);
     $('pracDoneText').textContent = `You answered ${st.correctTrials} of ${st.trials} correctly.`;
-    $('pracDoneTest').textContent = `Next: part ${part} of ${state.blocks.length}, ${S.n_trials} trials. You can practise again or start now.`;
-    $('startTest').textContent = `Start part ${part}`;
+    $('pracDoneTest').textContent = `That was just practice. The real test has ${S.n_trials * 3} trials (${S.n_trials} of each type) and the same task: tap the word that matches the word in the box, whatever its color.`;
     setTimeout(() => show('pracDone'), 250);
-  } else if (reason === 'block_complete') {
-    if (state.blockIdx + 1 < state.blocks.length) { state.blockIdx++; setTimeout(() => showBlockIntro(), 250); }
-    else setTimeout(endSession, 250);
+  } else if (reason === 'test_complete') {
+    setTimeout(endSession, 250);
   } else endSession();
 }
 
@@ -818,7 +807,7 @@ function renderSummary() {
   const fmt = v => Number.isFinite(v) ? Math.round(v) : '\u2013';
   const groups = new Map();
   for (const r of mine) {
-    const k = `${COND_LABEL[r.stroop_condition]}${r.phase === 'practice' ? ` \u00b7 practice ${r.practice_round}` : ''}`;
+    const k = `${r.phase === 'practice' ? `Practice ${r.practice_round} \u00b7 ` : ''}${COND_LABEL[r.stroop_condition]}`;
     if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r);
   }
   let h = '<tr><th>Condition</th><th>Trials</th><th>Correct</th><th>Errors</th><th>Accuracy</th><th>Median RT</th><th>Median RT \u2212 cue</th><th>SD RT</th></tr>';
@@ -873,9 +862,8 @@ function runCountdown(phase) {
   const S = state.settings;
   if (!S.countdown_s) { startPhase(phase); return; }
   const my = ++gateToken, t0 = now(), total = S.countdown_s * 1000;
-  const part = `Part ${state.blockIdx + 1} of ${state.blocks.length}`;
   $('cdNum').textContent = S.countdown_s;
-  $('cdSub').textContent = phase === 'practice' ? `${part} \u00b7 Practice \u00b7 ${S.n_practice} trials` : `${part} \u00b7 ${S.n_trials} trials`;
+  $('cdSub').textContent = phase === 'practice' ? `Practice \u00b7 ${S.n_practice * 3} trials (${S.n_practice} of each type) \u2014 this is just practice` : `Real test \u00b7 ${S.n_trials * 3} trials (${S.n_trials} of each type)`;
   show('countdown');
   (function tick() {
     if (my !== gateToken) return;
@@ -1054,17 +1042,11 @@ $('fig2').addEventListener('pointerdown', e => {
 });
 
 /* ---------------- session / parts ---------------- */
-const BLOCK_TEXT = {
-  neutral: 'The words are printed in black. Tap the word that matches the word in the box.',
-  congruent: 'Now the words are printed in color: each word is in the color it names. The rule stays the same: tap the word that matches the word in the box.',
-  incongruent: 'Now the words are printed in colors that don\u2019t match what they say. Ignore the colors: tap the word that matches the word in the box.'
-};
 function beginSession() {
   seqTok++; state.tryArmed = false;
   const S = state.settings, C = S.condition === 'Controlled';
   state.sessionStartIso = new Date().toISOString();
   state.blocks = S.block_order === 'random' ? shuffle(['neutral', 'congruent', 'incongruent']) : ['neutral', 'congruent', 'incongruent'];
-  state.blockIdx = 0;
   state.envRow = {
     session_id: S.session_id, session_start_iso: state.sessionStartIso, task: 'Stroop', device_category: S.device_category, ...browserInfo(),
     condition: S.condition, cue_type: C ? (S.cue_style === 'ring' ? 'rect_dimming_ring' : 'rect_peripheral_dimming_fullscreen') : '', cue_duration_ms_nominal: C ? S.cue_duration_ms : '',
@@ -1074,19 +1056,9 @@ function beginSession() {
     err_mode: S.err_mode, iti_ms: S.iti_ms, countdown_s: S.countdown_s, n_practice: S.n_practice, n_trials: S.n_trials,
     block_order_setting: S.block_order, block_sequence: state.blocks.join('>')
   };
-  // part 1 starts straight after the instructions when it is the neutral part (as just shown); otherwise show its intro
-  if (state.blocks[0] === 'neutral') startBlock(); else showBlockIntro();
+  state.practiceRound = 0;
+  gateThenStart(S.n_practice > 0 ? 'practice' : 'test');
 }
-function startBlock() { state.practiceRound = 0; gateThenStart(state.settings.n_practice > 0 ? 'practice' : 'test'); }
-function showBlockIntro() {
-  const S = state.settings, cond = state.blocks[state.blockIdx], part = state.blockIdx + 1;
-  $('biTitle').textContent = `Part ${part} of ${state.blocks.length}`;
-  $('biText').textContent = BLOCK_TEXT[cond];
-  $('biFig').innerHTML = buildFig(S, 4, makeGrid(cond, null));
-  $('biStart').textContent = S.n_practice > 0 ? 'Start practice' : `Start part ${part}`;
-  show('blockIntro');
-}
-$('biStart').addEventListener('click', () => startBlock());
 $('pracAgain').addEventListener('click', () => gateThenStart('practice'));
 $('startTest').addEventListener('click', () => gateThenStart('test'));
 $('instrStart').addEventListener('click', () => beginSession());
