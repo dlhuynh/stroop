@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Stroop Spatial-Cue Calibration</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stroop">
+<meta name="theme-color" content="#ffffff">
+<style>
+  :root { --ink:#111; --muted:#666; --line:#ddd; --accent:#1f5fbf; --sym:rgb(210,59,130); --btn:rgb(57,36,113); --digit:#2c2c2c; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:#fff; color:var(--ink);
+    font:16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { overscroll-behavior:none; }
+  .screen { display:none; position:fixed; inset:0; overflow:auto; }
+  .screen.active { display:block; }
+  .panel { max-width:760px; margin:0 auto; padding:calc(24px + env(safe-area-inset-top)) 20px 48px; }
+  h1 { font-size:1.45rem; margin:0 0 4px; }
+  p.sub { color:var(--muted); margin:0 0 16px; }
+  fieldset { border:1px solid var(--line); border-radius:10px; padding:12px 16px 14px; margin:0 0 14px; }
+  legend { font-weight:600; padding:0 6px; }
+  .row { display:grid; grid-template-columns: 190px 1fr; gap:8px 14px; align-items:center; margin:8px 0; }
+  .row label { color:#333; }
+  .row .val { font-variant-numeric:tabular-nums; color:var(--muted); font-size:.9rem; margin-left:8px; }
+  input[type=text], input[type=number], select { font:inherit; padding:8px 10px; border:1px solid #bbb; border-radius:8px; width:100%; max-width:320px; background:#fff; }
+  input[type=range] { width:min(260px, 60%); vertical-align:middle; }
+  .seg { display:inline-flex; border:1px solid #bbb; border-radius:8px; overflow:hidden; flex-wrap:wrap; }
+  .seg label { padding:7px 12px; cursor:pointer; border-right:1px solid #ddd; user-select:none; }
+  .seg label:last-child { border-right:0; }
+  .seg input { display:none; }
+  .seg input:checked + span { font-weight:600; color:var(--accent); }
+  .seg label:has(input:checked) { background:#eef3fc; }
+  button { font:inherit; padding:11px 20px; border-radius:10px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; touch-action:manipulation; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.45; cursor:default; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px; }
+  .note { font-size:.88rem; color:var(--muted); }
+  .err { color:#b00020; font-size:.9rem; min-height:1.2em; }
+  details { border:1px solid var(--line); border-radius:10px; padding:10px 16px; margin:14px 0; }
+  details summary { cursor:pointer; font-weight:600; }
+  details li { margin:5px 0; font-size:.92rem; }
+  code { background:#f3f3f3; padding:1px 4px; border-radius:4px; font-size:.88em; }
+  .center { text-align:center; }
+  .bigmsg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:20px; }
+  .bigmsg .box { max-width:600px; text-align:center; }
+  .bigmsg h1 { font-size:1.6rem; margin-bottom:10px; }
+  textarea { width:100%; height:160px; font:12px/1.3 ui-monospace, Menlo, monospace; }
+  table.sum { border-collapse:collapse; margin:10px auto; font-variant-numeric:tabular-nums; }
+  table.sum td, table.sum th { border-bottom:1px solid #eee; padding:4px 10px; text-align:right; font-size:.92rem; }
+  table.sum th:first-child, table.sum td:first-child { text-align:left; }
+  @media (max-width:600px) { table.sum td, table.sum th { padding:3px 4px; font-size:.72rem; } }
+
+  /* Task screen */
+
+  /* Task screen */
+  #task { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; overflow:hidden; cursor:default; }
+  #arena { position:absolute; inset:0; }
+  .sbox { position:absolute; border:1.5px solid #8c8c8c; border-radius:10px; background:#fff; color:#2c2c2c; display:flex; align-items:center; justify-content:center; pointer-events:none; line-height:1; white-space:nowrap; }
+  .sword { position:absolute; transform:translate(-50%,-50%); pointer-events:none; line-height:1; white-space:nowrap; padding:.18em .3em; border-radius:.25em; }
+  .sword.press { background:#ece8f5; }
+  .sword.wrong { box-shadow:0 0 0 3px rgba(220,0,0,.45); }
+  /* Rectangular peripheral-dimming cue: full-screen translucent overlay with a soft-edged rectangular hole over the matching word. */
+  #cue { position:fixed; inset:0; pointer-events:none; visibility:hidden; z-index:5; }
+  .cueIn { position:absolute; inset:0; }
+  #hud { position:absolute; left:calc(10px + env(safe-area-inset-left)); top:calc(6px + env(safe-area-inset-top)); font-size:13px; color:#888; pointer-events:none; font-variant-numeric:tabular-nums; z-index:6; }
+  #task.clean #hud { display:none; }
+  #task.clean #exitBtn { opacity:.18; }
+  #exitBtn { position:absolute; z-index:10; right:calc(8px + env(safe-area-inset-right)); top:calc(4px + env(safe-area-inset-top)); padding:4px 10px; font-size:12px; border-radius:6px; background:#fff; color:#999; border:1px solid #ddd; }
+  #rotate .phone { width:60px; height:100px; border:4px solid #333; border-radius:12px; margin:0 auto 22px; animation:rot 2.2s ease-in-out infinite; }
+  @keyframes rot { 0%,25% { transform:rotate(0deg); } 60%,100% { transform:rotate(-90deg); } }
+  #rotOverlay { position:fixed; inset:0; z-index:20; background:#fff; display:none; align-items:center; justify-content:center; text-align:center; padding:20px; }
+  /* Visual instructions */
+  .instrWrap { min-height:100%; display:flex; align-items:center; justify-content:center; padding:calc(12px + env(safe-area-inset-top)) 16px 16px; }
+  .instrBox { max-width:760px; width:100%; text-align:center; }
+  .instrBox h1 { font-size:1.4rem; margin:0 0 6px; }
+  .instrFig { width:100%; max-width:760px; max-height:52vh; display:block; margin:0 auto; font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .isub { margin:6px 0; font-size:.95rem; }
+  /* step-by-step animation, looping */
+  .ist { opacity:0; animation:10s infinite both; }
+  .s1 { animation-name:ist1; } .s2 { animation-name:ist2; }
+  .ist2s { opacity:0; animation:17s infinite both; }
+  .b0 { animation-name:isb0; } .b1 { animation-name:isb1; } .b2 { animation-name:isb2; }
+  @keyframes isb0 { 0%, 3% { opacity:0; } 6%, 37.6% { opacity:1; } 40.6%, 100% { opacity:0; } }
+  @keyframes isb1 { 0%, 43% { opacity:0; } 46.5%, 94% { opacity:1; } 100% { opacity:0; } }
+  @keyframes isb2 { 0%, 59.4% { opacity:0; } 63%, 94% { opacity:1; } 100% { opacity:0; } }
+  .ph { opacity:0; transition:opacity .4s; } .ph.on { opacity:1; }
+  .tryMsg { font-size:1.7rem; font-weight:600; color:#333; padding:18vh 0; }
+  .tryHi { animation:tryPulse 1.1s ease-in-out infinite; }
+  .tryHand { animation:tryHand .9s ease-in-out infinite; }
+  @keyframes tryHand { 0%, 100% { opacity:1; } 50% { opacity:.15; } }
+  @keyframes tryPulse { 0%, 100% { stroke-opacity:1; } 50% { stroke-opacity:.35; } }
+  .ilead { margin:4px auto 8px; max-width:620px; font-size:1rem; color:#444; }
+  @keyframes ist1 { 0% { opacity:0; } 4%, 92% { opacity:1; } 100% { opacity:0; } }
+  @keyframes ist2 { 0%, 32% { opacity:0; } 38%, 92% { opacity:1; } 100% { opacity:0; } }
+  @media (prefers-reduced-motion: reduce) { .ist, .ist2s { animation:none; opacity:1; } .b0 { opacity:0 !important; } }
+  /* short landscape screens (phones): keep the example centred, buttons centred below it */
+  @media (max-height:500px) and (orientation:landscape) {
+    .instrWrap { padding:calc(6px + env(safe-area-inset-top)) 12px 8px; }
+    .instrBox h1 { font-size:1.05rem; margin:0 0 2px; }
+    .instrFig { max-height:calc(100vh - 96px); max-height:calc(100dvh - 96px); }
+    #instr2 .instrFig { max-height:calc(100vh - 72px); max-height:calc(100dvh - 72px); }
+    .instrBox .actions { margin-top:10px !important; }
+    .instrBox .actions button { padding:7px 14px; font-size:.95rem; }
+  }
+</style>
+</head>
+<body>
+
+
+<!-- ============ SETUP SCREEN ============ -->
+<section id="setup" class="screen active">
+<div class="panel">
+  <h1>Stroop · Spatial-Cue Device Calibration</h1>
+  <p class="sub"><b>Build 2026-12-21a</b> · Configure the session, then start. All data stay in this browser until you export or upload. Other tasks: <a href="https://dlhuynh.github.io/trails-a/">Trails A</a> · <a href="https://dlhuynh.github.io/dss_testing/">DSS</a></p>
+
+  <fieldset>
+    <legend>Session</legend>
+    <div class="row"><label for="pid">Participant / session ID</label><input id="pid" type="text" autocomplete="off" placeholder="e.g. P001-S1"></div>
+    <div class="row"><label>Device category</label>
+      <div class="seg">
+        <label><input type="radio" name="device" value="Tablet"><span>Tablet</span></label>
+        <label><input type="radio" name="device" value="Smartphone"><span>Smartphone</span></label>
+        <label><input type="radio" name="device" value="Computer"><span>Computer</span></label>
+      </div>
+    </div>
+    <div class="row"><span></span><span class="note" id="deviceGuess"></span></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Stimulus</legend>
+    <div class="row"><label for="scalePct">Stimulus size</label>
+      <div><input id="scalePct" type="range" min="40" max="100" step="1" value="82"><span class="val" id="scalePctVal"></span></div></div>
+    <div class="row"><span></span><span class="note">% of the largest size that fits the screen. The layout keeps the proportions of the BrainCheck Assess Stroop screen (box at the top, 4 rows × 3 columns of words); about 68% reproduces its size on that window. Default 82% on a smartphone, 60% on a tablet or computer; it resets when you change the device category.</span></div>
+    <div class="row"><label for="wordScale">Word size</label>
+      <div><input id="wordScale" type="range" min="0.7" max="2" step="0.05" value="1.2"><span class="val" id="wordScaleVal"></span></div></div>
+    <div class="row"><label for="boxScale">Target box size</label>
+      <div><input id="boxScale" type="range" min="0.7" max="2" step="0.05" value="1.1"><span class="val" id="boxScaleVal"></span></div></div>
+    <div class="row"><label for="colSpace">Column spacing</label>
+      <div><input id="colSpace" type="range" min="0.7" max="1.6" step="0.05" value="1"><span class="val" id="colSpaceVal"></span></div></div>
+    <div class="row"><label for="rowSpace">Row spacing</label>
+      <div><input id="rowSpace" type="range" min="0.7" max="1.6" step="0.05" value="1"><span class="val" id="rowSpaceVal"></span></div></div>
+    <div class="row"><span></span><span class="note">All relative to the reference screen (1.00 = same proportions). Word size also sets the size of the word in the box (default 1.5 on a smartphone, 1.2 otherwise; resets with the device category).</span></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Condition &amp; cue</legend>
+    <div class="row"><label>Condition</label>
+      <div class="seg">
+        <label><input type="radio" name="cond" value="Original" checked><span>Original</span></label>
+        <label><input type="radio" name="cond" value="Controlled"><span>Controlled (cue)</span></label>
+      </div>
+    </div>
+    <div id="cueSettings">
+      <div class="row"><label>Cue duration</label>
+        <div class="seg">
+          <label><input type="radio" name="cuedur" value="100"><span>100 ms</span></label>
+          <label><input type="radio" name="cuedur" value="200" checked><span>200 ms</span></label>
+          <label><input type="radio" name="cuedur" value="300"><span>300 ms</span></label>
+          <label><input type="radio" name="cuedur" value="400"><span>400 ms</span></label>
+          <label><input type="radio" name="cuedur" value="500"><span>500 ms</span></label>
+        </div>
+      </div>
+      <div class="row"><label for="cueW">Spotlight width</label>
+        <div><input id="cueW" type="range" min="0.5" max="3" step="0.05" value="1"><span class="val" id="cueWVal"></span></div></div>
+      <div class="row"><label for="cueH">Spotlight height</label>
+        <div><input id="cueH" type="range" min="0.5" max="3" step="0.05" value="1"><span class="val" id="cueHVal"></span></div></div>
+      <div class="row"><label>Cue style</label>
+        <div class="seg">
+          <label><input type="radio" name="cueStyle" value="full" checked><span>Dim everything outside</span></label>
+          <label><input type="radio" name="cueStyle" value="ring"><span>Dimming ring</span></label>
+        </div>
+      </div>
+      <div class="row"><label for="cueRing">Ring width</label>
+        <div><input id="cueRing" type="range" min="0" max="1.5" step="0.05" value="0.3"><span class="val" id="cueRingVal"></span></div></div>
+      <div class="row"><label for="cueOpac">Dimming intensity</label>
+        <div><input id="cueOpac" type="range" min="0.03" max="0.5" step="0.01" value="0.1"><span class="val" id="cueOpacVal"></span></div></div>
+      <div class="row"><label for="cueFeather">Edge softness</label>
+        <div><input id="cueFeather" type="range" min="0.05" max="1.5" step="0.05" value="0.5"><span class="val" id="cueFeatherVal"></span></div></div>
+      <div class="row"><label for="cueJitter">Jitter</label>
+        <div><input id="cueJitter" type="range" min="0" max="1" step="0.05" value="0.5"><span class="val" id="cueJitterVal"></span></div></div>
+      <div class="row"><label for="cueDelay">Cue onset delay (ms)</label>
+        <div><input id="cueDelay" type="number" min="0" max="2000" step="10" value="0" style="max-width:120px"> <span class="note">after each new stimulus appears (0 = same frame)</span></div></div>
+      <div class="row"><span></span><span class="note">The cue briefly darkens the whole screen except a soft-edged rectangular spotlight over the correct word. Width is in column pitches (1.0 = one full column), height in row pitches (1.0 = one full row). The spotlight is shifted randomly left/right and up/down (jitter) but the correct word always stays fully inside. Edge softness and ring width are in row pitches.</span></div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Session structure</legend>
+    <div class="row"><label for="nTrials">Trials per condition</label><input id="nTrials" type="number" min="1" max="60" value="10" style="max-width:120px"></div>
+    <div class="row"><label for="nPractice">Practice trials per condition</label>
+      <div><input id="nPractice" type="number" min="0" max="20" value="3" style="max-width:120px"> <span class="note">before each condition (0 = no practice)</span></div></div>
+    <div class="row"><label>Condition order</label>
+      <div class="seg">
+        <label><input type="radio" name="order" value="fixed" checked><span>Neutral → Congruent → Incongruent</span></label>
+        <label><input type="radio" name="order" value="random"><span>Random order</span></label>
+      </div>
+    </div>
+    <div class="row"><label>After a wrong answer</label>
+      <div class="seg">
+        <label><input type="radio" name="errMode" value="advance" checked><span>Go to next trial</span></label>
+        <label><input type="radio" name="errMode" value="retry"><span>Must answer correctly</span></label>
+      </div>
+    </div>
+    <div class="row"><label for="itiMs">Gap between trials (ms)</label>
+      <div><input id="itiMs" type="number" min="0" max="2000" step="50" value="0" style="max-width:120px"> <span class="note">blank screen between trials (0 = next stimulus appears immediately)</span></div></div>
+    <div class="row"><label for="cdSecs">Countdown</label>
+      <div><input id="cdSecs" type="number" min="0" max="10" step="1" value="5" style="max-width:120px"> <span class="note">seconds of countdown before each practice and each condition (0 = off)</span></div></div>
+    <div class="row"><label for="hudOpt">Progress</label>
+      <div><label><input id="hudOpt" type="checkbox" checked> show part and trial count during the task</label></div></div>
+    <div class="row"><label for="landOpt">Landscape</label>
+      <div><label><input id="landOpt" type="checkbox"> require landscape: ask the participant to rotate the device first</label></div></div>
+    <div class="row"><label for="readyDelay">Delay after rotation (ms)</label>
+      <div><input id="readyDelay" type="number" min="0" max="10000" step="250" value="2000" style="max-width:120px"></div></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Data upload (optional)</legend>
+    <div class="row"><label for="upUrl">Upload URL</label><input id="upUrl" type="text" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></div>
+    <div class="row"><label for="upKey">Upload key</label><input id="upKey" type="text" autocomplete="off" spellcheck="false" placeholder="shared secret set in the script"></div>
+    <div class="row"><label for="upAuto">Automatic</label>
+      <div><label><input id="upAuto" type="checkbox" checked> upload each session's CSV when the session ends (saved to Google Drive and/or emailed, as set in the script)</label></div></div>
+    <div class="row"><span></span><div><button type="button" class="secondary" id="upTest">Test connection</button> <span class="note" id="upTestMsg"></span></div></div>
+    <div class="row"><span></span><span class="note">Same Google Apps Script as the DSS task (one script receives both). These settings are shared with the DSS page on this device. Data always stay stored locally too.</span></div>
+  </fieldset>
+
+  <div class="err" id="setupErr"></div>
+  <div class="actions">
+    <button id="toInstr">Continue to instructions</button>
+    <button class="secondary" id="exportBtnSetup">Export stored data (CSV)</button>
+    <span class="note" id="storedInfo" style="align-self:center"></span>
+  </div>
+
+  <details>
+    <summary>Task, timing method &amp; definitions</summary>
+    <ul>
+      <li><b>Task.</b> A word is shown in a box at the top (always black). Below are 12 words (4 rows × 3 columns); the participant taps the one word that says the same thing as the box, whatever its ink color. Words: RED, ORANGE, PINK, PURPLE, BLUE, GREEN.</li>
+      <li><b>Conditions.</b> Neutral: all words black. Congruent: every word is printed in the color it names. Incongruent: every word is printed in a different color from the one it names, including the correct word; at least two other words are printed in the target's color. The target word appears exactly once; it never repeats on consecutive trials.</li>
+      <li><b>Trial.</b> Each stimulus is drawn inside a <code>requestAnimationFrame</code> callback; that callback's timestamp is the stimulus onset.</li>
+      <li><b>Response.</b> <code>pointerdown</code> anywhere in a word's cell (one column × one row); <code>event.timeStamp</code> is the response time. Taps outside the grid are logged as <code>off_target</code> and do not end the trial.</li>
+      <li><b>RT</b> = response time − stimulus onset. <code>rt_minus_cue_ms</code> subtracts the measured on-screen cue duration.</li>
+      <li><b>Cue</b> onset/offset are set inside rAF callbacks; offset when both the rAF timestamp and performance.now show ≥ nominal − 3 ms. Measured durations and frame counts are logged. A response before offset ends the cue.</li>
+      <li><b>Summary.</b> Interference = median RT (first-attempt correct trials) in incongruent minus congruent, and incongruent minus neutral.</li>
+    </ul>
+  </details>
+</div>
+</section>
+
+<!-- ============ INSTRUCTIONS ============ -->
+<section id="instr" class="screen">
+  <div class="instrWrap"><div class="instrBox">
+    <h1>How to play</h1>
+    <div id="fig1"></div>
+    <div class="actions" style="justify-content:center;margin-top:30px">
+      <button id="instrOk">I understand</button>
+      <button class="secondary" id="instrBack">Back to settings</button>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ INSTRUCTIONS 2 (spotlight, Controlled condition) ============ -->
+<section id="instr2" class="screen">
+  <div class="instrWrap"><div class="instrBox">
+    <div id="tryMsg" class="tryMsg" style="display:none">Now it’s your turn to try</div>
+    <div id="fig2"></div>
+    <div class="actions" style="justify-content:center;margin-top:30px">
+      <button class="secondary" id="instrRepeat">Show the instructions again</button>
+      <button id="instrStart" style="display:none">Start</button>
+    </div>
+  </div></div>
+  <div id="demoCue" class="ph" style="position:fixed;inset:0;pointer-events:none;z-index:5"><div class="cueIn"></div></div>
+</section>
+
+<!-- ============ PART INTRO (before conditions 2 and 3) ============ -->
+<section id="blockIntro" class="screen">
+  <div class="instrWrap"><div class="instrBox">
+    <h1 id="biTitle"></h1>
+    <p class="ilead" id="biText"></p>
+    <div id="biFig"></div>
+    <div class="actions" style="justify-content:center;margin-top:24px">
+      <button id="biStart">Start practice</button>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ PRACTICE DONE ============ -->
+<section id="pracDone" class="screen">
+  <div class="bigmsg"><div class="box">
+    <h1>Practice complete</h1>
+    <p id="pracDoneText"></p>
+    <p id="pracDoneTest"></p>
+    <div class="actions" style="justify-content:center">
+      <button class="secondary" id="pracAgain">Practice again</button>
+      <button id="startTest">Start</button>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============ COUNTDOWN ============ -->
+<section id="countdown" class="screen" style="touch-action:none">
+  <div class="bigmsg"><div class="box">
+    <div id="cdNum" style="font-size:min(14vh,14vw);font-weight:600;color:#999;font-variant-numeric:tabular-nums;line-height:1"></div>
+    <p id="cdMsg" style="margin:22px 0 4px;font-size:1.15rem;color:#333">Go as quickly and accurately as you can.</p>
+    <p id="cdSub" class="note"></p>
+  </div></div>
+</section>
+
+<!-- ============ ROTATE GATE ============ -->
+<section id="rotate" class="screen">
+  <div class="bigmsg"><div class="box">
+    <div class="phone" id="rotPhone"></div>
+    <h1 id="rotTitle">Please turn your phone sideways</h1>
+    <p id="rotText">Hold it horizontally (landscape) with both hands. The task will begin automatically.</p>
+    <p class="note" id="rotHint">If the screen doesn't rotate, turn off Rotation Lock in Control Center.</p>
+  </div></div>
+</section>
+
+<!-- ============ TASK ============ -->
+<section id="task" class="screen">
+  <div id="hud"></div>
+  <button id="exitBtn">End session</button>
+  <div id="arena"></div>
+  <div id="cue"><div class="cueIn"></div></div>
+  <div id="rotOverlay"><div><h1 id="rotOvTitle">Please turn your phone back sideways</h1><p id="rotOvText">The task will continue when the phone is horizontal.</p></div></div>
+</section>
+
+<!-- ============ DONE ============ -->
+<section id="done" class="screen">
+<div class="panel center">
+  <h1>Session complete</h1>
+  <p class="sub">Thank you! Hand the device back to the experimenter.</p>
+  <div style="overflow-x:auto"><table class="sum" id="sumTable"></table></div>
+  <p class="note" id="sumNote" style="max-width:640px;margin:4px auto 0"></p>
+  <div class="actions" style="justify-content:center">
+    <button id="exportBtn">Download CSV</button>
+    <button id="shareBtn" style="display:none">Share / Save CSV…</button>
+    <button id="uploadBtn" style="display:none">Upload this session</button>
+    <button class="secondary" id="copyBtn">Copy CSV to clipboard</button>
+    <button class="secondary" id="showBtn">Show CSV text</button>
+    <button class="secondary" id="newBtn">New session</button>
+  </div>
+  <p class="note" id="uploadMsg" style="font-weight:600"></p>
+  <p class="note" id="exportMsg"></p>
+  <textarea id="csvText" style="display:none" readonly></textarea>
+  <div class="actions" style="justify-content:center">
+    <button class="secondary" id="clearBtn" style="border-color:#b00020;color:#b00020">Clear all stored data</button>
+  </div>
+</div>
+</section>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------------- utilities ---------------- */
+const $ = id => document.getElementById(id);
+const now = () => performance.now();
+const r3 = v => (v == null || v === '' || Number.isNaN(v)) ? '' : Math.round(v * 1000) / 1000;
+const STORE_KEY = 'stroopCueCalib_rows_v1';
+const NROW = 4, NCOL = 3, NCELL = NROW * NCOL;
+const WORDS = ['RED', 'ORANGE', 'PINK', 'PURPLE', 'BLUE', 'GREEN'];
+const INK = { RED: '#cc3a21', ORANGE: '#ee7f22', PINK: '#e8849a', PURPLE: '#8b1cae', BLUE: '#3a6ad6', GREEN: '#3c9a2a' };
+const BLACK = '#111111';
+const COND_LABEL = { neutral: 'Neutral', congruent: 'Congruent', incongruent: 'Incongruent' };
+const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id)); }
+function radio(name) { const el = document.querySelector(`input[name="${name}"]:checked`); return el ? el.value : null; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+let _mctx = null;
+function textW(arr, fs) {   // widest line in px at font-size fs
+  if (!_mctx) _mctx = document.createElement('canvas').getContext('2d');
+  _mctx.font = `${fs}px ${FONT}`;
+  return Math.max(...arr.map(t => _mctx.measureText(t).width)) * 1.03;
+}
+
+/* ---------------- refresh diagnostic (never used for RT) ---------------- */
+const frameIntervals = []; let lastFrameTs = null;
+(function frameMonitor(ts) {
+  if (ts !== undefined && lastFrameTs != null) { frameIntervals.push(ts - lastFrameTs); if (frameIntervals.length > 120) frameIntervals.shift(); }
+  if (ts !== undefined) lastFrameTs = ts;
+  requestAnimationFrame(frameMonitor);
+})();
+function medianFrame() { if (!frameIntervals.length) return null; const a = frameIntervals.slice().sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; }
+
+/* ---------------- environment ---------------- */
+function guessDevice() {
+  const ua = navigator.userAgent, touch = navigator.maxTouchPoints > 0, minSide = Math.min(screen.width, screen.height);
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && touch)) return 'Tablet';
+  if (/Mobi|iPhone|Android.*Mobile/.test(ua)) return 'Smartphone';
+  if (/Android/.test(ua) || (touch && minSide >= 600 && !/Windows|Mac/.test(ua))) return 'Tablet';
+  if (touch && minSide < 600) return 'Smartphone';
+  return 'Computer';
+}
+function browserInfo() {
+  const ua = navigator.userAgent; let b = 'Other';
+  if (/Edg\//.test(ua)) b = 'Edge ' + (ua.match(/Edg\/([\d.]+)/) || [])[1];
+  else if (/CriOS\//.test(ua)) b = 'Chrome-iOS ' + (ua.match(/CriOS\/([\d.]+)/) || [])[1];
+  else if (/FxiOS\//.test(ua)) b = 'Firefox-iOS ' + (ua.match(/FxiOS\/([\d.]+)/) || [])[1];
+  else if (/Firefox\//.test(ua)) b = 'Firefox ' + (ua.match(/Firefox\/([\d.]+)/) || [])[1];
+  else if (/Chrome\//.test(ua)) b = 'Chrome ' + (ua.match(/Chrome\/([\d.]+)/) || [])[1];
+  else if (/Safari\//.test(ua)) b = 'Safari ' + ((ua.match(/Version\/([\d.]+)/) || [])[1] || '');
+  return { browser: b, user_agent: ua, platform: (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '',
+    screen_w: screen.width, screen_h: screen.height, dpr: window.devicePixelRatio, max_touch_points: navigator.maxTouchPoints || 0,
+    cross_origin_isolated: !!window.crossOriginIsolated };
+}
+
+/* ---------------- layout (unit U = column pitch of the BrainCheck Assess Stroop screen) ---------------- */
+// Reference (1418 x 854 window): column pitch 306 px; box 240 x 58 px centred 110 px above the first row;
+// rows 126 px apart; words ~32 px. In U: box 0.784 x 0.19, first row 0.359 below the box centre, row pitch 0.412, font 0.105.
+const L = { boxW: 0.784, boxH: 0.19, boxR: 0.033, font: 0.105, row0: 0.359, rowP: 0.412 };
+function geom(S) {
+  const k = S.col_spacing || 1, rs = S.row_spacing || 1, wf = L.font * (S.word_scale || 1), bs = S.box_scale || 1;
+  const boxW = Math.max(L.boxW * bs, textW(['PURPLE'], wf * 100) / 100 + 0.12), boxH = Math.max(L.boxH * bs, wf * 1.5);
+  const rowY = r => rs * (L.row0 + r * L.rowP), colX = c => (c - (NCOL - 1) / 2) * k, rowP = rs * L.rowP;
+  const yTop = -boxH / 2, yBot = rowY(NROW - 1) + rowP / 2, halfW = k * NCOL / 2;
+  return { k, rs, wf, boxW, boxH, boxR: L.boxR * bs, rowY, colX, rowP, yTop, yBot, halfW };
+}
+function computeLayout(S) {
+  const W = window.innerWidth, H = window.innerHeight, g = geom(S);
+  const U = S.scale_frac * Math.min(W / (2 * g.halfW), H / (g.yBot - g.yTop));
+  const top = (H - (g.yBot - g.yTop) * U) / 2 - g.yTop * U, cx = W / 2;
+  return { W, H, U, g, cx, top, P: g.k * U, R: g.rowP * U, font: g.wf * U,
+    box: { x: cx - g.boxW * U / 2, y: top - g.boxH * U / 2, w: g.boxW * U, h: g.boxH * U, r: g.boxR * U },
+    cellX: i => cx + g.colX(i % NCOL) * U, cellY: i => top + g.rowY(Math.floor(i / NCOL)) * U };
+}
+
+/* ---------------- settings UI ---------------- */
+const guess = guessDevice();
+$('deviceGuess').textContent = `Auto-detected guess: ${guess} (please confirm)`;
+const guessEl = document.querySelector(`input[name="device"][value="${guess}"]`); if (guessEl) guessEl.checked = true;
+const needsLand = d => d === 'Smartphone' || d === 'Tablet';
+const scaleDefault = d => d === 'Smartphone' ? 82 : 60;
+const wordDefault = d => d === 'Smartphone' ? 1.5 : 1.2;   // larger words on phones (small screens)
+$('landOpt').checked = needsLand(guess); $('scalePct').value = scaleDefault(guess); $('wordScale').value = wordDefault(guess);
+document.querySelectorAll('input[name="device"]').forEach(r => r.addEventListener('change', () => {
+  $('landOpt').checked = needsLand(radio('device')); $('scalePct').value = scaleDefault(radio('device')); $('wordScale').value = wordDefault(radio('device')); syncSettingsUI();
+}));
+function syncSettingsUI() {
+  const lay = computeLayout(readSettings()), f2 = id => (+$(id).value).toFixed(2);
+  $('scalePctVal').textContent = `${$('scalePct').value}%  (column pitch \u2248 ${Math.round(lay.P)} px on this screen now)`;
+  $('wordScaleVal').textContent = `${f2('wordScale')} \u00d7 reference  (\u2248 ${Math.round(lay.font)} px font)`;
+  $('boxScaleVal').textContent = `${f2('boxScale')} \u00d7 reference  (\u2248 ${Math.round(lay.box.w)} \u00d7 ${Math.round(lay.box.h)} px)`;
+  $('colSpaceVal').textContent = `${f2('colSpace')} \u00d7 reference  (\u2248 ${Math.round(lay.P)} px between columns)`;
+  $('rowSpaceVal').textContent = `${f2('rowSpace')} \u00d7 reference  (\u2248 ${Math.round(lay.R)} px between rows)`;
+  $('cueWVal').textContent = `${f2('cueW')} \u00d7 column pitch  (\u2248 ${Math.round(+$('cueW').value * lay.P)} px)`;
+  $('cueHVal').textContent = `${f2('cueH')} \u00d7 row pitch  (\u2248 ${Math.round(+$('cueH').value * lay.R)} px)`;
+  $('cueOpacVal').textContent = `${Math.round(+$('cueOpac').value * 100)}% black outside`;
+  $('cueFeatherVal').textContent = `fade width = ${f2('cueFeather')} \u00d7 row pitch`;
+  $('cueJitterVal').textContent = f2('cueJitter');
+  $('cueRingVal').textContent = `${f2('cueRing')} \u00d7 row pitch solid + fades`;
+  $('cueRing').disabled = radio('cueStyle') !== 'ring';
+  const ctrl = radio('cond') === 'Controlled';
+  $('cueSettings').style.opacity = ctrl ? 1 : .45;
+  $('cueSettings').querySelectorAll('input').forEach(i => i.disabled = !ctrl || (i.id === 'cueRing' && radio('cueStyle') !== 'ring'));
+}
+document.querySelectorAll('#setup input').forEach(i => i.addEventListener('input', syncSettingsUI));
+function readSettings() {
+  return {
+    session_id: $('pid').value.trim(), device_category: radio('device'), condition: radio('cond'),
+    scale_frac: +$('scalePct').value / 100, word_scale: +$('wordScale').value, box_scale: +$('boxScale').value,
+    col_spacing: +$('colSpace').value, row_spacing: +$('rowSpace').value,
+    cue_duration_ms: +radio('cuedur'), cue_w: +$('cueW').value, cue_h: +$('cueH').value, cue_style: radio('cueStyle'), cue_ring_p: +$('cueRing').value,
+    cue_dim_alpha: +$('cueOpac').value, cue_feather_p: +$('cueFeather').value, cue_jitter: +$('cueJitter').value,
+    cue_onset_delay_ms: Math.max(0, +$('cueDelay').value || 0),
+    n_trials: Math.max(1, Math.min(60, Math.round(+$('nTrials').value || 10))),
+    n_practice: Math.max(0, Math.min(20, Math.round(+$('nPractice').value || 0))),
+    block_order: radio('order'), err_mode: radio('errMode'),
+    iti_ms: Math.max(0, +$('itiMs').value || 0),
+    countdown_s: Math.max(0, Math.min(10, Math.round(+$('cdSecs').value || 0))),
+    show_hud: $('hudOpt').checked, require_landscape: $('landOpt').checked, ready_delay_ms: Math.max(0, +$('readyDelay').value || 0)
+  };
+}
+
+/* ---------------- data store / CSV ---------------- */
+let rows = [];
+try { rows = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch (e) { rows = []; }
+function persist() { try { localStorage.setItem(STORE_KEY, JSON.stringify(rows)); } catch (e) {} }
+function updateStoredInfo() { $('storedInfo').textContent = rows.length ? `${rows.length} rows stored` : ''; }
+updateStoredInfo();
+// The first four columns must stay the same as in the DSS task (the upload script checks them).
+const COLUMNS = [
+  'session_id','session_start_iso','task','device_category','browser','platform','user_agent','screen_w','screen_h','viewport_w','viewport_h','dpr',
+  'max_touch_points','cross_origin_isolated','pointer_type',
+  'condition','cue_type','cue_duration_ms_nominal','cue_window_w','cue_window_h','cue_window_w_px','cue_window_h_px','cue_style','cue_ring','cue_dim_alpha','cue_feather','cue_jitter','cue_onset_delay_ms',
+  'scale_frac','word_scale','box_scale','col_spacing','row_spacing','col_pitch_px','row_pitch_px','word_font_px',
+  'err_mode','iti_ms','countdown_s','n_practice','n_trials','block_order_setting','block_sequence',
+  'block_index','stroop_condition','phase','practice_round','trial_number','attempt_in_trial',
+  'target_word','target_cell','target_row','target_col','target_ink','grid_words','grid_inks','n_other_words_in_target_ink',
+  'response_cell','response_word','response_ink','response_type','correct','first_attempt_correct',
+  'tap_x','tap_y','trial_onset_raf_ts','trial_onset_now','phase_start_ts','trial_onset_elapsed_ms',
+  'response_event_ts','response_handler_now','response_ts_source','rt_ms','rt_minus_cue_ms','rt_from_prev_response_ms',
+  'cue_shown','cue_window_center_x','cue_window_center_y','cue_offset_x_px','cue_offset_y_px','cue_scheduled_ts','cue_onset_raf_ts','cue_onset_now','cue_offset_raf_ts','cue_offset_now',
+  'cue_duration_measured_ms','cue_duration_measured_now_ms','cue_frames_visible','cue_end_reason',
+  'median_frame_interval_ms','visibility_hidden_during_phase','orientation_required','orientation_lost_during_phase','wallclock_iso'
+];
+function csvEscape(v) { if (v == null) return ''; const s = String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function csvOf(list) { const lines = [COLUMNS.join(',')]; for (const r of list) lines.push(COLUMNS.map(c => csvEscape(r[c])).join(',')); return lines.join('\r\n'); }
+function buildCSV() { return csvOf(rows); }
+function csvFilename() {
+  const sid = (state.settings && state.settings.session_id) || (rows[rows.length - 1] || {}).session_id || 'session';
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  return `stroop_${sid.replace(/[^\w-]+/g, '_')}_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.csv`;
+}
+function exportCSV(msgEl) {
+  if (!rows.length) { if (msgEl) msgEl.textContent = 'No data to export.'; return; }
+  try {
+    const url = URL.createObjectURL(new Blob(['\ufeff' + buildCSV()], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = csvFilename(); a.style.display = 'none';
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+    if (msgEl) msgEl.textContent = `Download started (${rows.length} rows). If nothing downloaded, use "Share", "Copy CSV" or "Show CSV text".`;
+  } catch (e) { if (msgEl) msgEl.textContent = 'Download blocked: ' + e.message + ' \u2014 use Copy or Show CSV.'; }
+}
+
+/* ---------------- upload to Google Drive / email (same Apps Script web app as DSS) ---------------- */
+const UP_KEY = 'dssTesting_upload_v1';   // shared with the DSS page (same origin)
+try { const u = JSON.parse(localStorage.getItem(UP_KEY) || '{}'); if (u.url) $('upUrl').value = u.url; if (u.key) $('upKey').value = u.key; if (u.auto === false) $('upAuto').checked = false; } catch (e) {}
+function upCfg() { return { url: $('upUrl').value.trim(), key: $('upKey').value.trim(), auto: $('upAuto').checked }; }
+['upUrl', 'upKey', 'upAuto'].forEach(id => $(id).addEventListener('change', () => { try { localStorage.setItem(UP_KEY, JSON.stringify(upCfg())); } catch (e) {} }));
+async function uploadCSV(list, opts = {}) {
+  const c = upCfg();
+  if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(c.url)) throw new Error('Upload URL should be the Apps Script web-app URL (https://script.google.com/macros/s/…/exec).');
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const body = JSON.stringify({ key: c.key, test: !!opts.test, filename: opts.filename || csvFilename(), session_id: opts.sessionId || '', rows: list.length, csv: csvOf(list) });
+    const r = await fetch(c.url, { method: 'POST', body, signal: ctl.signal, redirect: 'follow' });
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (!j) throw new Error(`unexpected reply (HTTP ${r.status}). Check that the web app is deployed with access "Anyone".`);
+    if (!j.ok) throw new Error(j.error || 'rejected by the script');
+    return j;
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('timed out (no reply in 30 s)');
+    if (/Failed to fetch|NetworkError|Load failed/i.test(e.message)) throw new Error('could not reach the upload script (check the URL ends in /exec and the web app is deployed with access "Anyone").');
+    throw e;
+  } finally { clearTimeout(to); }
+}
+function sessionRows() {
+  const sid = state.settings ? state.settings.session_id : '';
+  return rows.filter(r => r.session_id === sid && r.session_start_iso === state.sessionStartIso);
+}
+async function uploadSession(auto) {
+  const msg = $('uploadMsg'), list = sessionRows();
+  if (!list.length) { msg.textContent = auto ? '' : 'Nothing to upload for this session.'; return; }
+  msg.style.color = ''; msg.textContent = `Uploading ${list.length} rows\u2026`; $('uploadBtn').disabled = true;
+  try {
+    const j = await uploadCSV(list, { sessionId: state.settings.session_id });
+    const where = [j.saved ? 'saved to Google Drive' : '', j.emailed ? 'emailed' : ''].filter(Boolean).join(' and ') || 'received';
+    msg.style.color = '#2e7d32'; msg.textContent = `\u2713 Uploaded: ${j.file || ''} (${list.length} rows) ${where}.`;
+  } catch (e) {
+    msg.style.color = '#b00020'; msg.textContent = `Upload failed: ${e.message} The data are still stored on this device \u2014 use "Upload this session" to retry, or Download / Share.`;
+  } finally { $('uploadBtn').disabled = false; }
+}
+$('uploadBtn').addEventListener('click', () => uploadSession(false));
+$('upTest').addEventListener('click', async () => {
+  const m = $('upTestMsg'); m.style.color = ''; m.textContent = 'Testing\u2026';
+  try { const j = await uploadCSV([], { test: true, filename: 'connection_test.csv' });
+    m.style.color = '#2e7d32'; m.textContent = `\u2713 Connected. Drive folder: ${j.drive || 'not set'}; email to: ${j.email || 'not set'}.`;
+  } catch (e) { m.style.color = '#b00020'; m.textContent = 'Failed: ' + e.message; }
+});
+
+/* ---------------- state ---------------- */
+const state = { settings: null, envRow: null, sessionStartIso: null, blocks: [], blockIdx: 0, practiceRound: 0, running: false, ph: null, trial: null };
+
+/* ---------------- stimulus generation ---------------- */
+// One trial: target word (appears exactly once in the grid), 11 other words (each at most 3 times), inks by condition.
+function makeGrid(cond, prevTarget) {
+  let target; do { target = pick(WORDS); } while (target === prevTarget);
+  const others = WORDS.filter(w => w !== target);
+  const pool = shuffle([...others, ...others, ...others]).slice(0, NCELL - 1);
+  const ans = Math.floor(Math.random() * NCELL);
+  const words = []; let j = 0;
+  for (let i = 0; i < NCELL; i++) words.push(i === ans ? target : pool[j++]);
+  let inks;
+  if (cond === 'neutral') inks = words.map(() => null);
+  else if (cond === 'congruent') inks = words.map(w => w);
+  else {
+    inks = words.map(w => pick(WORDS.filter(c => c !== w)));
+    // make sure at least two other words are printed in the target's colour (the Stroop lure)
+    const lureIdx = shuffle([...Array(NCELL).keys()].filter(i => i !== ans));
+    let have = lureIdx.filter(i => inks[i] === target).length;
+    for (const i of lureIdx) { if (have >= 2) break; if (inks[i] !== target) { inks[i] = target; have++; } }
+  }
+  return { cond, target, words, inks, ans };
+}
+const inkOf = (g, i) => g.inks[i] ? INK[g.inks[i]] : BLACK;
+
+/* ---------------- task DOM ---------------- */
+const arenaEl = $('arena'), cueEl = $('cue'), hudEl = $('hud');
+let els = null;
+function buildTaskDOM() {
+  arenaEl.innerHTML = '';
+  const box = document.createElement('div'); box.className = 'sbox'; arenaEl.appendChild(box);
+  const words = [];
+  for (let i = 0; i < NCELL; i++) { const w = document.createElement('div'); w.className = 'sword'; arenaEl.appendChild(w); words.push(w); }
+  els = { box, words };
+}
+function placeTaskDOM() {
+  const S = state.settings, lay = state.lay = computeLayout(S);
+  Object.assign(els.box.style, { left: lay.box.x + 'px', top: lay.box.y + 'px', width: lay.box.w + 'px', height: lay.box.h + 'px', borderRadius: lay.box.r + 'px', fontSize: lay.font + 'px' });
+  for (let i = 0; i < NCELL; i++) Object.assign(els.words[i].style, { left: lay.cellX(i) + 'px', top: lay.cellY(i) + 'px', fontSize: lay.font + 'px' });
+  if (state.trial && state.trial.cue && state.trial.cue.status === 'on') positionCue(state.trial.cue);
+}
+function renderTrial(t) {
+  els.box.textContent = t.g.target;
+  for (let i = 0; i < NCELL; i++) { els.words[i].textContent = t.g.words[i]; els.words[i].style.color = inkOf(t.g, i); }
+}
+function updateHUD() {
+  const S = state.settings, ph = state.ph; if (!ph) return;
+  const part = `Part ${state.blockIdx + 1}/${state.blocks.length}`;
+  if (ph.phase === 'practice') hudEl.textContent = `${part} \u00b7 Practice ${Math.min(ph.trialsDone + 1, S.n_practice)}/${S.n_practice}`;
+  else hudEl.textContent = `${part} \u00b7 ${Math.min(ph.trialsDone + 1, S.n_trials)}/${S.n_trials}`;
+}
+
+/* ---------------- rectangular cue (same drawing as Trails A / DSS) ---------------- */
+function maskGrad(dir, a0, a1, F) {
+  const st = ['rgba(0,0,0,1) 0px'];
+  for (let k = 8; k >= 0; k--) { const u = k / 8, e = u * u * (3 - 2 * u); st.push(`rgba(0,0,0,${e.toFixed(4)}) ${(a0 - F * u).toFixed(1)}px`); }
+  for (let k = 0; k <= 8; k++) { const u = k / 8, e = u * u * (3 - 2 * u); st.push(`rgba(0,0,0,${e.toFixed(4)}) ${(a1 + F * u).toFixed(1)}px`); }
+  st.push('rgba(0,0,0,1) 100%');
+  return `linear-gradient(${dir}, ${st.join(', ')})`;
+}
+function maskGradIn(dir, a0, a1, F) {
+  const st = ['rgba(0,0,0,0) 0px'];
+  for (let k = 8; k >= 0; k--) { const u = k / 8, e = 1 - u * u * (3 - 2 * u); st.push(`rgba(0,0,0,${e.toFixed(4)}) ${(a0 - F * u).toFixed(1)}px`); }
+  for (let k = 0; k <= 8; k++) { const u = k / 8, e = 1 - u * u * (3 - 2 * u); st.push(`rgba(0,0,0,${e.toFixed(4)}) ${(a1 + F * u).toFixed(1)}px`); }
+  st.push('rgba(0,0,0,0) 100%');
+  return `linear-gradient(${dir}, ${st.join(', ')})`;
+}
+// Q = unit for edge softness and ring width (row pitch in px)
+function applyCue(outer, S, x0, x1, y0, y1, Q) {
+  const F = S.cue_feather_p * Q, inner = outer.firstElementChild;
+  inner.style.background = `rgba(0,0,0,${S.cue_dim_alpha})`;
+  const m = `${maskGrad('to right', x0, x1, F)}, ${maskGrad('to bottom', y0, y1, F)}`;
+  inner.style.webkitMaskImage = m; inner.style.maskImage = m; inner.style.webkitMaskComposite = 'source-over'; inner.style.maskComposite = 'add';
+  if (S.cue_style === 'ring') {
+    const T = S.cue_ring_p * Q, e = F + T;
+    const o = `${maskGradIn('to right', x0 - e, x1 + e, F)}, ${maskGradIn('to bottom', y0 - e, y1 + e, F)}`;
+    outer.style.webkitMaskImage = o; outer.style.maskImage = o; outer.style.webkitMaskComposite = 'source-in'; outer.style.maskComposite = 'intersect';
+  } else { outer.style.webkitMaskImage = 'none'; outer.style.maskImage = 'none'; }
+}
+// Jitter is stored as a fraction of the free room so it survives a resize; the word always stays inside the window.
+function newCue(t, refTs) {
+  const S = state.settings;
+  return { cell: t.g.ans, jx: (Math.random() * 2 - 1) * S.cue_jitter, jy: (Math.random() * 2 - 1) * S.cue_jitter, refTs, scheduledTs: refTs + S.cue_onset_delay_ms,
+           status: 'pending', onsetRaf: null, onsetNow: null, offsetRaf: null, offsetNow: null, endReason: null, frames: 0 };
+}
+function cueRect(S, cx0, cy0, P, R, font, word, jx, jy) {
+  const winW = S.cue_w * P, winH = S.cue_h * R, ww = textW([word], font) + font * 0.2, wh = font * 1.0;
+  const ox = Math.max(0, (winW - ww) / 2) * jx, oy = Math.max(0, (winH - wh) / 2) * jy;
+  return { cx: cx0 + ox, cy: cy0 + oy, ox, oy, winW, winH };
+}
+function positionCue(c) {
+  const S = state.settings, lay = state.lay;
+  const r = cueRect(S, lay.cellX(c.cell), lay.cellY(c.cell), lay.P, lay.R, lay.font, state.trial.g.words[c.cell], c.jx, c.jy);
+  Object.assign(c, { cx: r.cx, cy: r.cy, offX: r.ox, offY: r.oy, winW: r.winW, winH: r.winH });
+  applyCue(cueEl, S, r.cx - r.winW / 2, r.cx + r.winW / 2, r.cy - r.winH / 2, r.cy + r.winH / 2, lay.R);
+}
+function cueLoop(c, ts) {
+  const t = state.trial; if (!state.running || !t || t.cue !== c) return;
+  const S = state.settings;
+  if (c.status === 'pending') {
+    if (now() >= c.scheduledTs) { cueEl.style.visibility = 'visible'; c.onsetRaf = ts; c.onsetNow = now(); c.status = 'on'; c.frames = 1; }
+    requestAnimationFrame(ts2 => cueLoop(c, ts2));
+  } else if (c.status === 'on') {
+    const tn = now();
+    if (ts - c.onsetRaf >= S.cue_duration_ms - 3 && tn - c.onsetNow >= S.cue_duration_ms - 3) {
+      cueEl.style.visibility = 'hidden'; c.offsetRaf = ts; c.offsetNow = tn; c.status = 'done'; c.endReason = 'completed';
+    } else { c.frames++; requestAnimationFrame(ts2 => cueLoop(c, ts2)); }
+  }
+}
+function abortCue(c, reason) {
+  if (!c || c.status === 'done') return;
+  if (c.status === 'on') { cueEl.style.visibility = 'hidden'; c.offsetNow = now(); c.offsetRaf = null; }
+  c.status = 'done'; c.endReason = c.onsetRaf == null ? reason.replace('offset', 'onset') : reason;
+}
+
+/* ---------------- trials ---------------- */
+function presentNext() {
+  const S = state.settings, ph = state.ph, prev = state.trial;
+  const t = { g: makeGrid(ph.cond, prev ? prev.g.target : null), number: ph.trialsDone + 1, attempts: 0, firstCorrect: null, rows: [], onsetRaf: null, onsetNow: null, prevRespTs: null, cue: null };
+  state.trial = t; state.accepting = false;
+  const gapUntil = now() + (prev ? S.iti_ms : 0);
+  if (prev && S.iti_ms > 0) arenaEl.style.visibility = 'hidden';
+  function draw(ts) {
+    if (!state.running || state.trial !== t) return;
+    if (now() < gapUntil) { requestAnimationFrame(draw); return; }
+    renderTrial(t); arenaEl.style.visibility = 'visible';
+    t.onsetRaf = ts; t.onsetNow = now(); state.accepting = true; updateHUD();
+    if (S.condition === 'Controlled') { t.cue = newCue(t, t.onsetNow); positionCue(t.cue); requestAnimationFrame(ts2 => cueLoop(t.cue, ts2)); }
+  }
+  requestAnimationFrame(draw);
+}
+function startPhase(phase) {
+  const S = state.settings, cond = state.blocks[state.blockIdx];
+  if (phase === 'practice') state.practiceRound++;
+  buildTaskDOM(); placeTaskDOM();
+  arenaEl.style.visibility = 'hidden'; cueEl.style.visibility = 'hidden';
+  $('task').classList.toggle('clean', !S.show_hud); $('rotOverlay').style.display = 'none';
+  { const dn = S.device_category === 'Tablet' ? 'tablet' : 'phone'; $('rotOvTitle').textContent = `Please turn your ${dn} back sideways`; $('rotOvText').textContent = `The task will continue when the ${dn} is horizontal.`; }
+  state.ph = { phase, cond, block: state.blockIdx + 1, round: phase === 'practice' ? state.practiceRound : '', trialsDone: 0, startTs: null, hidden: false, orientationLost: false, rows: [] };
+  state.trial = null; hudEl.textContent = '';
+  show('task');
+  requestAnimationFrame(() => requestAnimationFrame(ts => { state.ph.startTs = ts; state.running = true; presentNext(); }));
+}
+function hitCell(x, y) {
+  const lay = state.lay;
+  for (let i = 0; i < NCELL; i++) if (Math.abs(x - lay.cellX(i)) <= lay.P / 2 && Math.abs(y - lay.cellY(i)) <= lay.R / 2) return i;
+  return null;
+}
+function onPointerDown(e) {
+  if (!state.running || !state.ph || !state.trial) return;
+  if (e.target === $('exitBtn')) return;
+  if ($('rotOverlay').style.display === 'flex') return;
+  if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  e.preventDefault();
+  if (!state.accepting) return;
+  const handlerNow = now();
+  let evTs = e.timeStamp, src = 'event.timeStamp';
+  if (!(evTs > 0) || Math.abs(handlerNow - evTs) > 5000) { evTs = handlerNow; src = 'performance.now (fallback)'; }
+  const S = state.settings, ph = state.ph, t = state.trial, g = t.g, lay = state.lay;
+  const cell = hitCell(e.clientX, e.clientY);
+  const type = cell == null ? 'off_target' : (g.words[cell] === g.target ? 'correct' : 'wrong');
+  const row = {
+    ...state.envRow, pointer_type: e.pointerType, viewport_w: window.innerWidth, viewport_h: window.innerHeight,
+    col_pitch_px: r3(lay.P), row_pitch_px: r3(lay.R), word_font_px: r3(lay.font),
+    cue_window_w_px: S.condition === 'Controlled' ? r3(S.cue_w * lay.P) : '', cue_window_h_px: S.condition === 'Controlled' ? r3(S.cue_h * lay.R) : '',
+    block_index: ph.block, stroop_condition: ph.cond, phase: ph.phase, practice_round: ph.round, trial_number: t.number, attempt_in_trial: cell == null ? '' : t.attempts + 1,
+    target_word: g.target, target_cell: g.ans + 1, target_row: Math.floor(g.ans / NCOL) + 1, target_col: g.ans % NCOL + 1, target_ink: g.inks[g.ans] || 'BLACK',
+    grid_words: g.words.join(' '), grid_inks: g.inks.map(c => c || 'BLACK').join(' '),
+    n_other_words_in_target_ink: g.inks.filter((c, i) => i !== g.ans && c === g.target).length,
+    response_cell: cell == null ? '' : cell + 1, response_word: cell == null ? '' : g.words[cell], response_ink: cell == null ? '' : (g.inks[cell] || 'BLACK'),
+    response_type: type, correct: type === 'correct' ? 1 : 0,
+    tap_x: r3(e.clientX), tap_y: r3(e.clientY),
+    trial_onset_raf_ts: r3(t.onsetRaf), trial_onset_now: r3(t.onsetNow), phase_start_ts: r3(ph.startTs), trial_onset_elapsed_ms: r3(t.onsetRaf - ph.startTs),
+    response_event_ts: r3(evTs), response_handler_now: r3(handlerNow), response_ts_source: src,
+    rt_ms: r3(evTs - t.onsetRaf), rt_from_prev_response_ms: t.prevRespTs != null ? r3(evTs - t.prevRespTs) : '',
+    median_frame_interval_ms: r3(medianFrame()), wallclock_iso: new Date().toISOString(), _t: t
+  };
+  rows.push(row); ph.rows.push(row); t.rows.push(row);
+  if (cell == null) return;
+  t.attempts++; t.prevRespTs = evTs;
+  if (t.firstCorrect == null) t.firstCorrect = type === 'correct';
+  const w = els.words[cell];
+  if (type === 'correct' || S.err_mode === 'advance') {
+    abortCue(t.cue, 'response_before_offset');
+    if (type === 'wrong') { w.classList.add('wrong'); setTimeout(() => w.classList.remove('wrong'), 200); }
+    else { w.classList.add('press'); setTimeout(() => w.classList.remove('press'), 120); }
+    ph.trialsDone++;
+    const n = ph.phase === 'practice' ? S.n_practice : S.n_trials;
+    if (ph.trialsDone >= n) { setTimeout(() => endPhase(ph.phase === 'practice' ? 'practice_complete' : 'block_complete'), 150); state.accepting = false; return; }
+    presentNext();
+  } else {
+    w.classList.add('wrong'); setTimeout(() => w.classList.remove('wrong'), 250);
+  }
+}
+function finalizeRows(ph) {
+  for (const row of ph.rows) {
+    const t = row._t, c = t.cue;
+    if (!t) continue;
+    row.first_attempt_correct = t.firstCorrect == null ? '' : (t.firstCorrect ? 1 : 0);
+    if (c) Object.assign(row, {
+      cue_shown: c.onsetRaf != null ? 1 : 0, cue_window_center_x: r3(c.cx), cue_window_center_y: r3(c.cy), cue_offset_x_px: r3(c.offX), cue_offset_y_px: r3(c.offY),
+      cue_scheduled_ts: r3(c.scheduledTs), cue_onset_raf_ts: r3(c.onsetRaf), cue_onset_now: r3(c.onsetNow),
+      cue_offset_raf_ts: r3(c.offsetRaf), cue_offset_now: r3(c.offsetNow),
+      cue_duration_measured_ms: c.onsetRaf != null ? r3(c.offsetRaf != null ? c.offsetRaf - c.onsetRaf : c.offsetNow - c.onsetNow) : '',
+      cue_duration_measured_now_ms: c.onsetNow != null && c.offsetNow != null ? r3(c.offsetNow - c.onsetNow) : '',
+      cue_frames_visible: c.frames || '', cue_end_reason: c.endReason || ''
+    }); else row.cue_shown = 0;
+    if (row.response_type === 'correct' || row.response_type === 'wrong') {
+      const cd = row.cue_shown === 1 && row.cue_duration_measured_ms !== '' ? +row.cue_duration_measured_ms : 0;
+      row.rt_minus_cue_ms = r3(+row.rt_ms - cd);
+    } else row.rt_minus_cue_ms = '';
+    row.visibility_hidden_during_phase = ph.hidden ? 1 : 0;
+    row.orientation_required = state.settings.require_landscape ? 1 : 0;
+    row.orientation_lost_during_phase = ph.orientationLost ? 1 : 0;
+    delete row._t;
+  }
+  persist(); updateStoredInfo();
+}
+function endPhase(reason) {
+  const ph = state.ph, t = state.trial;
+  if (!state.running) return;
+  state.running = false; state.accepting = false;
+  if (t) abortCue(t.cue, 'phase_end');
+  cueEl.style.visibility = 'hidden';
+  finalizeRows(ph);
+  arenaEl.style.visibility = 'hidden';
+  const S = state.settings, part = state.blockIdx + 1;
+  if (reason === 'practice_complete') {
+    const st = phaseStats(ph.rows);
+    $('pracDoneText').textContent = `You answered ${st.correctTrials} of ${st.trials} correctly.`;
+    $('pracDoneTest').textContent = `Next: part ${part} of ${state.blocks.length}, ${S.n_trials} trials. You can practise again or start now.`;
+    $('startTest').textContent = `Start part ${part}`;
+    setTimeout(() => show('pracDone'), 250);
+  } else if (reason === 'block_complete') {
+    if (state.blockIdx + 1 < state.blocks.length) { state.blockIdx++; setTimeout(() => showBlockIntro(), 250); }
+    else setTimeout(endSession, 250);
+  } else endSession();
+}
+
+/* ---------------- stats / summary ---------------- */
+function phaseStats(prs) {
+  const trials = new Map();
+  for (const r of prs) if (r.response_type === 'correct' || r.response_type === 'wrong') {
+    if (!trials.has(r.trial_number)) trials.set(r.trial_number, r);
+  }
+  const firsts = [...trials.values()];
+  const ok = firsts.filter(r => r.response_type === 'correct');
+  return { trials: firsts.length, correctTrials: ok.length, errors: prs.filter(r => r.response_type === 'wrong').length,
+           rts: ok.map(r => +r.rt_ms), adj: ok.map(r => +r.rt_minus_cue_ms) };
+}
+const median = a => { if (!a.length) return NaN; const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+function renderSummary() {
+  const mine = sessionRows();
+  const sd = a => { if (a.length < 2) return NaN; const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length - 1)); };
+  const fmt = v => Number.isFinite(v) ? Math.round(v) : '\u2013';
+  const groups = new Map();
+  for (const r of mine) {
+    const k = `${COND_LABEL[r.stroop_condition]}${r.phase === 'practice' ? ` \u00b7 practice ${r.practice_round}` : ''}`;
+    if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r);
+  }
+  let h = '<tr><th>Condition</th><th>Trials</th><th>Correct</th><th>Errors</th><th>Accuracy</th><th>Median RT</th><th>Median RT \u2212 cue</th><th>SD RT</th></tr>';
+  const med = {};
+  for (const [k, prs] of groups) {
+    const st = phaseStats(prs);
+    if (prs[0].phase === 'test') med[prs[0].stroop_condition] = median(st.rts);
+    const acc = st.trials ? Math.round(100 * st.correctTrials / st.trials) + '%' : '\u2013';
+    h += `<tr><td>${k}</td><td>${st.trials}</td><td>${st.correctTrials}</td><td>${st.errors}</td><td>${acc}</td><td>${fmt(median(st.rts))}</td><td>${fmt(median(st.adj))}</td><td>${fmt(sd(st.rts))}</td></tr>`;
+  }
+  const inter = [];
+  if (Number.isFinite(med.incongruent) && Number.isFinite(med.congruent)) inter.push(`incongruent \u2212 congruent = ${fmt(med.incongruent - med.congruent)} ms`);
+  if (Number.isFinite(med.incongruent) && Number.isFinite(med.neutral)) inter.push(`incongruent \u2212 neutral = ${fmt(med.incongruent - med.neutral)} ms`);
+  $('sumTable').innerHTML = mine.length ? h : '';
+  $('sumNote').textContent = mine.length ? `${inter.length ? 'Interference (median RT): ' + inter.join('; ') + '. ' : ''}Trials = completed trials. Correct = correct on the first attempt. RT in ms from stimulus onset, first-attempt-correct trials only. RT \u2212 cue subtracts the measured on-screen cue duration.` : '';
+  $('exportMsg').textContent = `${rows.length} total rows stored in this browser (all sessions).`;
+}
+function endSession() {
+  if (state.running) { state.running = false; if (state.ph) { if (state.trial) abortCue(state.trial.cue, 'session_ended'); finalizeRows(state.ph); } }
+  gateToken++; seqTok++; state.ph = null; state.trial = null; cueEl.style.visibility = 'hidden'; $('rotOverlay').style.display = 'none';
+  renderSummary(); show('done');
+  const c = upCfg(); $('uploadBtn').style.display = c.url ? '' : 'none'; $('uploadMsg').textContent = '';
+  if (c.url && c.auto && sessionRows().length) uploadSession(true);
+}
+
+/* ---------------- landscape gate + countdown ---------------- */
+function isLandscape() { return window.innerWidth > window.innerHeight; }
+let gateToken = 0;
+function gateThenStart(phase) { gateThen(() => runCountdown(phase), 'The task will begin automatically.'); }
+function gateThen(next, contText) {
+  const S = state.settings;
+  if (!S.require_landscape || isLandscape()) { next(); return; }
+  try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
+  const my = ++gateToken; let stableSince = null, lastW = 0, lastH = 0;
+  const dn = S.device_category === 'Tablet' ? 'tablet' : 'phone';
+  $('rotPhone').style.width = dn === 'tablet' ? '84px' : ''; $('rotPhone').style.height = dn === 'tablet' ? '116px' : '';
+  const reset = () => { $('rotTitle').textContent = `Please turn your ${dn} sideways`; $('rotText').textContent = 'Hold it horizontally (landscape) with both hands. ' + contText; $('rotPhone').style.display = ''; $('rotHint').style.display = ''; };
+  reset(); show('rotate');
+  (function tick() {
+    if (my !== gateToken) return;
+    const W = window.innerWidth, H = window.innerHeight;
+    if (W > H) {
+      if (stableSince == null || W !== lastW || H !== lastH) { stableSince = now(); lastW = W; lastH = H; }
+      $('rotPhone').style.display = 'none'; $('rotHint').style.display = 'none';
+      $('rotTitle').textContent = 'Get ready\u2026'; $('rotText').textContent = `Hold the ${dn} steady.`;
+      if (now() - stableSince >= S.ready_delay_ms) { next(); return; }
+    } else if (stableSince != null) { stableSince = null; reset(); }
+    requestAnimationFrame(tick);
+  })();
+}
+function runCountdown(phase) {
+  const S = state.settings;
+  if (!S.countdown_s) { startPhase(phase); return; }
+  const my = ++gateToken, t0 = now(), total = S.countdown_s * 1000;
+  const part = `Part ${state.blockIdx + 1} of ${state.blocks.length}`;
+  $('cdNum').textContent = S.countdown_s;
+  $('cdSub').textContent = phase === 'practice' ? `${part} \u00b7 Practice \u00b7 ${S.n_practice} trials` : `${part} \u00b7 ${S.n_trials} trials`;
+  show('countdown');
+  (function tick() {
+    if (my !== gateToken) return;
+    if (S.require_landscape && !isLandscape()) { gateThenStart(phase); return; }
+    const left = total - (now() - t0);
+    if (left <= 0) { $('cdNum').textContent = ''; startPhase(phase); return; }
+    $('cdNum').textContent = Math.ceil(left / 1000);
+    requestAnimationFrame(tick);
+  })();
+}
+
+/* ---------------- events ---------------- */
+$('task').addEventListener('pointerdown', onPointerDown, { passive: false });
+['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu'].forEach(ev =>
+  $('task').addEventListener(ev, e => { if (e.target !== $('exitBtn')) e.preventDefault(); }, { passive: false }));
+document.addEventListener('visibilitychange', () => { if (document.hidden && state.running && state.ph) state.ph.hidden = true; });
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  if ($('instr2').classList.contains('active')) placeDemoCue();
+  if (!state.ph) { syncSettingsUI(); return; }
+  if (state.settings.require_landscape) {
+    const lost = !isLandscape();
+    $('rotOverlay').style.display = lost ? 'flex' : 'none';
+    if (lost && state.running) state.ph.orientationLost = true;
+  }
+  clearTimeout(resizeTimer); resizeTimer = setTimeout(placeTaskDOM, 50);
+});
+$('toInstr').addEventListener('click', () => {
+  const S = readSettings();
+  if (!S.session_id) { $('setupErr').textContent = 'Please enter a participant / session ID.'; return; }
+  if (!S.device_category) { $('setupErr').textContent = 'Please choose a device category.'; return; }
+  $('setupErr').textContent = ''; state.settings = S;
+  gateThen(() => showInstr(1), 'The instructions will appear automatically.');
+});
+
+/* ---------------- visual instructions ---------------- */
+// Figures are drawn with the same geometry (and current size/spacing settings) as the real task. 1 svg unit = U/300.
+// EX: how-to-play and spotlight demo (match on the left); EX2: "your turn" try (match on the right). Both neutral (black).
+const EX = { target: 'BLUE', words: ['ORANGE', 'PURPLE', 'GREEN', 'BLUE', 'PINK', 'RED', 'PINK', 'ORANGE', 'PURPLE', 'RED', 'GREEN', 'PINK'], inks: Array(12).fill(null), ans: 3 };
+const EX2 = { target: 'GREEN', words: ['PINK', 'RED', 'PURPLE', 'ORANGE', 'BLUE', 'PINK', 'RED', 'PURPLE', 'GREEN', 'BLUE', 'ORANGE', 'RED'], inks: Array(12).fill(null), ans: 8 };
+// pointing hand (Material Icons "touch_app", Apache-2.0), 24x24, fingertip at (11.5, 5)
+const HAND = 'M10 7.5c0-.83.67-1.5 1.5-1.5S13 6.67 13 7.5v6h1.76c.19 0 .37.04.54.11l4.54 2.26c.53.22.91.76.91 1.38 0 .06-.01.13-.02.2l-.75 5.27c-.11.73-.69 1.28-1.44 1.28h-6.79c-.41 0-.79-.17-1.06-.44l-4.94-4.94.79-.8c.2-.2.48-.33.79-.33.09 0 .16.02.24.03l3.43.72V7.5z';
+const FU = 300;
+function figGeom(S) {
+  const g = geom(S), u = FU;
+  return { g, u, X: i => g.colX(i % NCOL) * u, Y: i => g.rowY(Math.floor(i / NCOL)) * u, wf: g.wf * u, bw: g.boxW * u, bh: g.boxH * u, br: g.boxR * u,
+    halfW: g.halfW * u + 40, yA: -110, rowP: g.rowP * u };
+}
+// mode 1 = how-to-play (animated steps); 2 = spotlight demo (no steps); 3 = your-turn try (steps shown by script, tappable); 4 = static example (part intros)
+function buildFig(S, mode, ex) {
+  const f = figGeom(S), { X, Y, wf, bw, bh, br, halfW, yA, rowP } = f;
+  const GR = '#8c8c8c', TX = '#9a9a9a', FS = 40;
+  const yB = Y(NCELL - 1) + rowP / 2 + (mode === 3 ? 90 : 40);
+  const tx = (x, y, str, o = {}) => `<text x="${x}" y="${y}" font-size="${o.fs || FS}" fill="${o.fill || TX}"${o.anchor ? ` text-anchor="${o.anchor}"` : ''} dominant-baseline="central"${o.w ? ` font-weight="${o.w}"` : ''}>${str}</text>`;
+  const lines = (x, y0, arr, cls, fs = FS) => `<text class="${cls}" font-size="${fs}" fill="${TX}">` + arr.map((t, i) => `<tspan x="${x}" y="${y0 + i * fs * 1.15}" dominant-baseline="central">${t}</tspan>`).join('') + '</text>';
+  const badge = (x, y, n) => `<circle cx="${x}" cy="${y}" r="21" fill="${GR}"/>` + tx(x, y + 1, n, { fs: 24, fill: '#fff', anchor: 'middle', w: 700 });
+  const mk = 'sarr' + mode;
+  let o = `<svg class="instrFig" viewBox="${-halfW} ${yA} ${2 * halfW} ${yB - yA}" role="img" aria-label="Example: the box says ${ex.target}; tap the word ${ex.target} in the grid.">`;
+  o += `<defs><marker id="${mk}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="${GR}"/></marker></defs>`;
+  o += `<rect x="${-bw / 2}" y="${-bh / 2}" width="${bw}" height="${bh}" rx="${br}" fill="#fff" stroke="#8c8c8c" stroke-width="2.5"/>` + tx(0, 1, ex.target, { fs: wf, fill: '#2c2c2c', anchor: 'middle' });
+  for (let i = 0; i < NCELL; i++) o += tx(X(i), Y(i), ex.words[i], { fs: wf, fill: ex.inks[i] ? INK[ex.inks[i]] : BLACK, anchor: 'middle' });
+  const a = ex.ans, col = a % NCOL, side = col === 0 ? -1 : (col === NCOL - 1 ? 1 : 0);
+  const hw = textW([ex.words[a]], wf) / 2 + 18, hh = wf / 2 + 14, xa = X(a), ya = Y(a);
+  if (mode !== 2) {
+    const c1 = mode === 1 ? 'ist s1' : (mode === 3 ? 'ph ph-s1' : ''), c2 = mode === 1 ? 'ist s2' : (mode === 3 ? 'ph ph-s2' : '');
+    // step 1: ring around the box; label on the side away from the answer
+    o += `<g class="${c1}"><rect x="${-bw / 2 - 12}" y="${-bh / 2 - 12}" width="${bw + 24}" height="${bh + 24}" rx="${br + 10}" fill="none" stroke="${GR}" stroke-width="5"/>`;
+    if (mode !== 4) {
+      const t1 = ['Read the word', 'in the box'], w1 = textW(t1, FS), ls = side <= 0 ? 1 : -1;   // +1: label on the right
+      const xs = ls > 0 ? bw / 2 + 74 : -bw / 2 - 30 - w1;
+      o += badge(ls > 0 ? bw / 2 + 46 : xs - 28, -FS * 0.58, 1) + lines(xs, -FS * 0.58, t1, '');
+    }
+    o += '</g>';
+    // step 2: arrow from the box to the matching word, highlight, label in the gap below that row
+    const sx = (side || 1) * Math.min(bw * 0.3, 60), sy = bh / 2 + 14, ex2 = xa - side * hw * 0.4, ey = ya - hh - 6;
+    const hiStroke = mode === 3 ? 'var(--accent)' : GR, hiCls = mode === 3 ? ' class="tryHi"' : '';
+    // a match in the middle column below the first row: route the arrow down the gap between columns, not through words
+    const gx = f.g.k * f.u / 2, mid = side === 0 && a >= NCOL;
+    const arrow = mid ? `M${Math.min(bw * 0.3, 60)} ${sy} C ${gx} ${sy + 30}, ${gx} ${ey - 60}, ${xa + hw * 0.55} ${ey}` : `M${sx} ${sy} C ${sx} ${sy + 70}, ${ex2} ${ey - 80}, ${ex2} ${ey}`;
+    o += `<g class="${c2}"><path d="${arrow}" fill="none" stroke="${GR}" stroke-width="5" stroke-dasharray="12 9" marker-end="url(#${mk})"/>`;
+    o += `<rect${hiCls} x="${xa - hw}" y="${ya - hh}" width="${2 * hw}" height="${2 * hh}" rx="14" fill="rgba(31,95,191,${mode === 3 ? .08 : 0})" stroke="${hiStroke}" stroke-width="5"/>`;
+    if (mode !== 4) {
+      const lbl = 'Tap the same word here', fs2 = 34, lw = textW([lbl], fs2) + 48, ly = ya + rowP / 2;
+      // in the try figure the hand sits under the word, so the label moves beside it instead of under it
+      const x0 = mode === 3 ? (side > 0 ? xa - 30 - lw : xa + 44) : (side < 0 ? xa - hw : (side > 0 ? xa + hw - lw : xa - lw / 2));
+      o += badge(x0 + 19, ly, 2) + tx(x0 + 48, ly + 1, lbl, { fs: fs2 });
+    }
+    o += '</g>';
+  }
+  if (mode === 3) {
+    const hs = 3.4, tipY = ya + wf * 0.32;
+    o += `<g class="ph ph-s2" style="pointer-events:none"><g class="tryHand" transform="translate(${xa - 11.5 * hs} ${tipY - 5 * hs}) scale(${hs})"><path d="${HAND}" fill="#2b2b2b" stroke="#fff" stroke-width="0.7" stroke-linejoin="round"/></g></g>`;
+    o += `<rect id="tryFb" x="0" y="0" width="10" height="10" rx="14" fill="none" stroke="#c62828" stroke-width="5" opacity="0"/>`;
+  }
+  if (mode === 2) {   // spotlight explanation on the same side as the spotlight
+    const ta = ['Watch for a brief', 'spotlight. It helps', 'you find the', 'matching item.'], fs3 = 34, wa = textW(ta, fs3);
+    const xl = side <= 0 ? -halfW + 12 : halfW - 12 - wa;
+    o += lines(xl, -70, ta, 'ph ph-a', fs3);
+    o += lines(side <= 0 ? -halfW + 12 : halfW - 12 - textW(['This is how', 'it looks:'], 40), -30, ['This is how', 'it looks:'], 'ph ph-b', 40);
+  }
+  return o + '</svg>';
+}
+let instrTimer = null;
+function showInstr(n) {
+  const box = $(n === 1 ? 'fig1' : 'fig2'); box.innerHTML = buildFig(state.settings, n, EX);
+  state.demoEx = EX; state.tryArmed = false; $('tryMsg').style.display = 'none';
+  const acts = document.querySelector(n === 1 ? '#instr .actions' : '#instr2 .actions');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  clearTimeout(instrTimer); acts.style.visibility = 'hidden'; acts.style.opacity = 0;
+  if (n === 1) instrTimer = setTimeout(() => { acts.style.transition = 'opacity .4s'; acts.style.visibility = 'visible'; acts.style.opacity = 1; }, reduce ? 0 : 4000);
+  show(n === 1 ? 'instr' : 'instr2');
+  seqTok++;
+  if (n === 2) { placeDemoCue(); runInstr2(); }
+}
+// Demo spotlight = the real cue (full-screen overlay, same settings), centred on the example's matching word.
+function placeDemoCue() {
+  const S = state.settings, svg = $('fig2').querySelector('svg'), ex = state.demoEx; if (!svg || !ex) return;
+  const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect(), sc = Math.min(r.width / vb.width, r.height / vb.height);
+  const ox = r.left + (r.width - vb.width * sc) / 2, oy = r.top + (r.height - vb.height * sc) / 2;
+  const f = figGeom(S), cx = ox + (f.X(ex.ans) - vb.x) * sc, cy = oy + (f.Y(ex.ans) - vb.y) * sc;
+  const P = f.g.k * f.u * sc, R = f.rowP * sc, c = cueRect(S, cx, cy, P, R, f.wf * sc, ex.words[ex.ans], 0, 0);
+  applyCue($('demoCue'), S, c.cx - c.winW / 2, c.cx + c.winW / 2, c.cy - c.winH / 2, c.cy + c.winH / 2, R);
+}
+$('instrOk').addEventListener('click', () => { if (state.settings.condition === 'Controlled') showInstr(2); else beginSession(); });
+$('instrRepeat').addEventListener('click', () => showInstr(1));
+$('instrBack').addEventListener('click', () => show('setup'));
+// Screen 2: spotlight explanation, one real flash, "Now it's your turn to try", then a new example with the real
+// spotlight followed by step 1 and step 2 (answer highlighted, flickering hand). Tapping the correct word starts part 1.
+let seqTok = 0;
+function runInstr2() {
+  const tok = ++seqTok, S = state.settings, d = $('demoCue');
+  const q = (ms, fn) => setTimeout(() => { if (tok === seqTok && $('instr2').classList.contains('active')) fn(); }, ms);
+  const set = (sel, on) => document.querySelectorAll('#instr2 ' + sel).forEach(e => e.classList.toggle('on', on));
+  set('.ph', false); d.style.transition = ''; d.classList.remove('on');
+  q(500, () => { set('.ph-a', true); d.style.transition = ''; d.classList.add('on'); });
+  q(5500, () => { set('.ph-a', false); d.classList.remove('on'); });
+  q(6300, () => set('.ph-b', true));
+  q(7800, () => { d.style.transition = 'none'; d.classList.add('on'); setTimeout(() => d.classList.remove('on'), S.cue_duration_ms); });
+  q(7800 + S.cue_duration_ms + 1000, () => { set('.ph-b', false); d.style.transition = ''; });
+  q(7800 + S.cue_duration_ms + 1500, () => { $('fig2').innerHTML = ''; $('tryMsg').style.display = ''; });
+  q(7800 + S.cue_duration_ms + 3700, () => startTry(tok));
+}
+function startTry(tok) {
+  const S = state.settings, d = $('demoCue');
+  const q = (ms, fn) => setTimeout(() => { if (tok === seqTok && $('instr2').classList.contains('active')) fn(); }, ms);
+  const set = (sel, on) => document.querySelectorAll('#instr2 ' + sel).forEach(e => e.classList.toggle('on', on));
+  $('tryMsg').style.display = 'none';
+  $('fig2').innerHTML = buildFig(S, 3, EX2); state.demoEx = EX2; placeDemoCue();
+  state.tryArmed = true; state.tryTok = tok;
+  d.style.transition = 'none'; d.classList.remove('on');
+  q(S.cue_onset_delay_ms, () => { d.classList.add('on'); setTimeout(() => d.classList.remove('on'), S.cue_duration_ms); });
+  const t1 = S.cue_onset_delay_ms + S.cue_duration_ms + 700;
+  q(t1, () => set('.ph-s1', true));
+  q(t1 + 1500, () => { set('.ph-s2', true); const a = document.querySelector('#instr2 .actions'); a.style.transition = 'opacity .4s'; a.style.visibility = 'visible'; a.style.opacity = 1; });
+}
+$('fig2').addEventListener('pointerdown', e => {
+  if (!state.tryArmed || state.tryTok !== seqTok) return;
+  const svg = $('fig2').querySelector('svg'); if (!svg) return;
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const f = figGeom(state.settings), k = f.g.k * f.u;
+  let cell = null;
+  for (let i = 0; i < NCELL; i++) if (Math.abs(p.x - f.X(i)) <= k / 2 && Math.abs(p.y - f.Y(i)) <= f.rowP / 2) cell = i;
+  if (cell == null) return;
+  document.querySelectorAll('#instr2 .ph-s1, #instr2 .ph-s2').forEach(el => el.classList.add('on'));
+  const a = document.querySelector('#instr2 .actions'); a.style.visibility = 'visible'; a.style.opacity = 1;
+  if (EX2.words[cell] === EX2.target) {
+    state.tryArmed = false;
+    const hi = svg.querySelector('.tryHi'); if (hi) { hi.classList.remove('tryHi'); hi.setAttribute('fill', 'rgba(46,125,50,.2)'); hi.setAttribute('stroke', '#2e7d32'); }
+    setTimeout(() => { if (state.tryTok === seqTok && $('instr2').classList.contains('active')) beginSession(); }, 350);
+  } else {
+    const fb = $('tryFb'), hw = textW([EX2.words[cell]], f.wf) / 2 + 18, hh = f.wf / 2 + 14;
+    fb.setAttribute('x', f.X(cell) - hw); fb.setAttribute('y', f.Y(cell) - hh); fb.setAttribute('width', 2 * hw); fb.setAttribute('height', 2 * hh); fb.setAttribute('opacity', 1);
+    clearTimeout(state.tryFbT); state.tryFbT = setTimeout(() => fb.setAttribute('opacity', 0), 500);
+  }
+});
+
+/* ---------------- session / parts ---------------- */
+const BLOCK_TEXT = {
+  neutral: 'The words are printed in black. Tap the word that matches the word in the box.',
+  congruent: 'Now the words are printed in color: each word is in the color it names. The rule stays the same: tap the word that matches the word in the box.',
+  incongruent: 'Now the words are printed in colors that don\u2019t match what they say. Ignore the colors: tap the word that matches the word in the box.'
+};
+function beginSession() {
+  seqTok++; state.tryArmed = false;
+  const S = state.settings, C = S.condition === 'Controlled';
+  state.sessionStartIso = new Date().toISOString();
+  state.blocks = S.block_order === 'random' ? shuffle(['neutral', 'congruent', 'incongruent']) : ['neutral', 'congruent', 'incongruent'];
+  state.blockIdx = 0;
+  state.envRow = {
+    session_id: S.session_id, session_start_iso: state.sessionStartIso, task: 'Stroop', device_category: S.device_category, ...browserInfo(),
+    condition: S.condition, cue_type: C ? (S.cue_style === 'ring' ? 'rect_dimming_ring' : 'rect_peripheral_dimming_fullscreen') : '', cue_duration_ms_nominal: C ? S.cue_duration_ms : '',
+    cue_window_w: C ? S.cue_w : '', cue_window_h: C ? S.cue_h : '', cue_style: C ? S.cue_style : '', cue_ring: C && S.cue_style === 'ring' ? S.cue_ring_p : '', cue_dim_alpha: C ? S.cue_dim_alpha : '',
+    cue_feather: C ? S.cue_feather_p : '', cue_jitter: C ? S.cue_jitter : '', cue_onset_delay_ms: C ? S.cue_onset_delay_ms : '',
+    scale_frac: S.scale_frac, word_scale: S.word_scale, box_scale: S.box_scale, col_spacing: S.col_spacing, row_spacing: S.row_spacing,
+    err_mode: S.err_mode, iti_ms: S.iti_ms, countdown_s: S.countdown_s, n_practice: S.n_practice, n_trials: S.n_trials,
+    block_order_setting: S.block_order, block_sequence: state.blocks.join('>')
+  };
+  // part 1 starts straight after the instructions when it is the neutral part (as just shown); otherwise show its intro
+  if (state.blocks[0] === 'neutral') startBlock(); else showBlockIntro();
+}
+function startBlock() { state.practiceRound = 0; gateThenStart(state.settings.n_practice > 0 ? 'practice' : 'test'); }
+function showBlockIntro() {
+  const S = state.settings, cond = state.blocks[state.blockIdx], part = state.blockIdx + 1;
+  $('biTitle').textContent = `Part ${part} of ${state.blocks.length}`;
+  $('biText').textContent = BLOCK_TEXT[cond];
+  $('biFig').innerHTML = buildFig(S, 4, makeGrid(cond, null));
+  $('biStart').textContent = S.n_practice > 0 ? 'Start practice' : `Start part ${part}`;
+  show('blockIntro');
+}
+$('biStart').addEventListener('click', () => startBlock());
+$('pracAgain').addEventListener('click', () => gateThenStart('practice'));
+$('startTest').addEventListener('click', () => gateThenStart('test'));
+$('instrStart').addEventListener('click', () => beginSession());
+$('exitBtn').addEventListener('click', () => endSession());
+$('exitBtn').addEventListener('pointerdown', e => e.stopPropagation());
+
+$('exportBtn').addEventListener('click', () => exportCSV($('exportMsg')));
+$('exportBtnSetup').addEventListener('click', () => exportCSV($('setupErr')));
+try { if (navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.csv', { type: 'text/csv' })] })) $('shareBtn').style.display = ''; } catch (e) {}
+$('shareBtn').addEventListener('click', async () => {
+  if (!rows.length) { $('exportMsg').textContent = 'No data to export.'; return; }
+  try { await navigator.share({ files: [new File(['\ufeff' + buildCSV()], csvFilename(), { type: 'text/csv' })], title: csvFilename() }); $('exportMsg').textContent = 'Shared.'; }
+  catch (e) { if (e.name !== 'AbortError') $('exportMsg').textContent = 'Share failed: ' + e.message + ' \u2014 use Copy CSV.'; }
+});
+$('copyBtn').addEventListener('click', async () => {
+  const csv = buildCSV();
+  try { await navigator.clipboard.writeText(csv); $('exportMsg').textContent = `Copied ${rows.length} rows to clipboard.`; }
+  catch (e) { $('csvText').style.display = ''; $('csvText').value = csv; $('csvText').select(); $('exportMsg').textContent = 'Clipboard blocked \u2014 CSV shown below; select all and copy.'; }
+});
+$('showBtn').addEventListener('click', () => { const ta = $('csvText'); ta.style.display = ta.style.display === 'none' ? '' : 'none'; ta.value = buildCSV(); });
+$('newBtn').addEventListener('click', () => { $('pid').value = ''; $('csvText').style.display = 'none'; updateStoredInfo(); show('setup'); });
+let clearArmed = false;
+$('clearBtn').addEventListener('click', () => {
+  if (!clearArmed) { clearArmed = true; $('clearBtn').textContent = 'Tap again to permanently clear'; setTimeout(() => { clearArmed = false; $('clearBtn').textContent = 'Clear all stored data'; }, 3000); return; }
+  rows = []; persist(); updateStoredInfo(); renderSummary(); $('csvText').value = '';
+  clearArmed = false; $('clearBtn').textContent = 'Clear all stored data';
+});
+
+syncSettingsUI();
+window.__stroop = { state, get rows() { return rows; }, buildCSV, makeGrid };
+})();
+</script>
+</body>
+</html>
