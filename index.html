@@ -93,7 +93,7 @@
   @keyframes tryHand { 0%, 100% { opacity:1; } 50% { opacity:.15; } }
   @keyframes tryPulse { 0%, 100% { stroke-opacity:1; } 50% { stroke-opacity:.35; } }
   .ilead { margin:4px auto 8px; max-width:620px; font-size:1rem; color:#444; }
-  .icap { margin:6px 0 4px; font-weight:700; color:#1f5fbf; font-size:1.55rem; line-height:1.3; transition:opacity .25s; }
+  .icap { margin:6px 0 4px; font-weight:700; color:#555; font-size:1.55rem; line-height:1.3; transition:opacity .25s; }
   @keyframes ist1 { 0% { opacity:0; } 4%, 92% { opacity:1; } 100% { opacity:0; } }
   @keyframes ist2 { 0%, 32% { opacity:0; } 38%, 92% { opacity:1; } 100% { opacity:0; } }
   @media (prefers-reduced-motion: reduce) { .ist, .ist2s { animation:none; opacity:1; } .b0 { opacity:0 !important; } }
@@ -118,7 +118,7 @@
 <section id="setup" class="screen active">
 <div class="panel">
   <h1>Stroop · Spatial-Cue Device Calibration</h1>
-  <p class="sub"><b>Build 2026-12-21d</b> · Configure the session, then start. All data stay in this browser until you export or upload. Other tasks: <a href="https://dlhuynh.github.io/trails-a/">Trails A</a> · <a href="https://dlhuynh.github.io/dss_testing/">DSS</a></p>
+  <p class="sub"><b>Build 2026-12-21e</b> · Configure the session, then start. All data stay in this browser until you export or upload. Other tasks: <a href="https://dlhuynh.github.io/trails-a/">Trails A</a> · <a href="https://dlhuynh.github.io/dss_testing/">DSS</a></p>
 
   <fieldset>
     <legend>Session</legend>
@@ -167,10 +167,8 @@
           <label><input type="radio" name="cuedur" value="500"><span>500 ms</span></label>
         </div>
       </div>
-      <div class="row"><label for="cueW">Spotlight width</label>
-        <div><input id="cueW" type="range" min="0.5" max="3" step="0.05" value="1"><span class="val" id="cueWVal"></span></div></div>
-      <div class="row"><label for="cueN">Word above / below</label>
-        <div><input id="cueN" type="range" min="0.2" max="1" step="0.05" value="0.5"><span class="val" id="cueNVal"></span></div></div>
+      <div class="row"><label for="cueMargin">Margin around the 4 words</label>
+        <div><input id="cueMargin" type="range" min="0" max="1" step="0.05" value="0.25"><span class="val" id="cueMarginVal"></span></div></div>
       <div class="row"><label>Cue style</label>
         <div class="seg">
           <label><input type="radio" name="cueStyle" value="full" checked><span>Dim everything outside</span></label>
@@ -183,11 +181,9 @@
         <div><input id="cueOpac" type="range" min="0.03" max="0.5" step="0.01" value="0.1"><span class="val" id="cueOpacVal"></span></div></div>
       <div class="row"><label for="cueFeather">Edge softness</label>
         <div><input id="cueFeather" type="range" min="0.05" max="1.5" step="0.05" value="0.5"><span class="val" id="cueFeatherVal"></span></div></div>
-      <div class="row"><label for="cueJitter">Horizontal jitter</label>
-        <div><input id="cueJitter" type="range" min="0" max="1" step="0.05" value="0.5"><span class="val" id="cueJitterVal"></span></div></div>
       <div class="row"><label for="cueDelay">Cue onset delay (ms)</label>
         <div><input id="cueDelay" type="number" min="0" max="2000" step="10" value="0" style="max-width:120px"> <span class="note">after each new stimulus appears (0 = same frame)</span></div></div>
-      <div class="row"><span></span><span class="note">The cue briefly darkens the whole screen except a soft-edged rectangular spotlight over the correct word. The spotlight always covers the whole correct word and also reaches into the word directly above or below it (chosen at random; half of that word by default), so it is never centred on the correct word. Width is in column pitches (1.0 = one full column) and it is also shifted randomly left/right (jitter), with the correct word always fully inside. Edge softness and ring width are in row pitches.</span></div>
+      <div class="row"><span></span><span class="note">The cue briefly darkens the whole screen except a soft-edged rectangular spotlight over a block of 4 words (2 rows × 2 columns) that includes the correct word. Think of the 4 × 3 words as fence posts: the gaps between them form 3 × 2 squares, and on each trial one of the squares that has the correct word at a corner is picked at random. The spotlight is just big enough to cover those 4 words (plus the margin, in font heights). Edge softness and ring width are in row pitches.</span></div>
     </div>
   </fieldset>
 
@@ -439,11 +435,9 @@ function syncSettingsUI() {
   $('boxScaleVal').textContent = `${f2('boxScale')} \u00d7 reference  (\u2248 ${Math.round(lay.box.w)} \u00d7 ${Math.round(lay.box.h)} px)`;
   $('colSpaceVal').textContent = `${f2('colSpace')} \u00d7 reference  (\u2248 ${Math.round(lay.P)} px between columns)`;
   $('rowSpaceVal').textContent = `${f2('rowSpace')} \u00d7 reference  (\u2248 ${Math.round(lay.R)} px between rows)`;
-  $('cueWVal').textContent = `${f2('cueW')} \u00d7 column pitch  (\u2248 ${Math.round(+$('cueW').value * lay.P)} px)`;
-  $('cueNVal').textContent = `covers ${Math.round(+$('cueN').value * 100)}% of the word above or below`;
+  $('cueMarginVal').textContent = `${f2('cueMargin')} \u00d7 font height  (\u2248 ${Math.round(+$('cueMargin').value * lay.font)} px)`;
   $('cueOpacVal').textContent = `${Math.round(+$('cueOpac').value * 100)}% black outside`;
   $('cueFeatherVal').textContent = `fade width = ${f2('cueFeather')} \u00d7 row pitch`;
-  $('cueJitterVal').textContent = f2('cueJitter');
   $('cueRingVal').textContent = `${f2('cueRing')} \u00d7 row pitch solid + fades`;
   $('cueRing').disabled = radio('cueStyle') !== 'ring';
   const ctrl = radio('cond') === 'Controlled';
@@ -456,8 +450,8 @@ function readSettings() {
     session_id: $('pid').value.trim(), device_category: radio('device'), condition: radio('cond'),
     scale_frac: +$('scalePct').value / 100, word_scale: +$('wordScale').value, box_scale: +$('boxScale').value,
     col_spacing: +$('colSpace').value, row_spacing: +$('rowSpace').value,
-    cue_duration_ms: +radio('cuedur'), cue_w: +$('cueW').value, cue_n: +$('cueN').value, cue_style: radio('cueStyle'), cue_ring_p: +$('cueRing').value,
-    cue_dim_alpha: +$('cueOpac').value, cue_feather_p: +$('cueFeather').value, cue_jitter: +$('cueJitter').value,
+    cue_duration_ms: +radio('cuedur'), cue_margin: +$('cueMargin').value, cue_style: radio('cueStyle'), cue_ring_p: +$('cueRing').value,
+    cue_dim_alpha: +$('cueOpac').value, cue_feather_p: +$('cueFeather').value,
     cue_onset_delay_ms: Math.max(0, +$('cueDelay').value || 0),
     n_trials: Math.max(1, Math.min(60, Math.round(+$('nTrials').value || 10))),
     n_practice: Math.max(0, Math.min(20, Math.round(+$('nPractice').value || 0))),
@@ -478,7 +472,7 @@ updateStoredInfo();
 const COLUMNS = [
   'session_id','session_start_iso','task','device_category','browser','platform','user_agent','screen_w','screen_h','viewport_w','viewport_h','dpr',
   'max_touch_points','cross_origin_isolated','pointer_type',
-  'condition','cue_type','cue_duration_ms_nominal','cue_window_w','cue_neighbor_cover','cue_direction','cue_window_w_px','cue_window_h_px','cue_style','cue_ring','cue_dim_alpha','cue_feather','cue_jitter','cue_onset_delay_ms',
+  'condition','cue_type','cue_duration_ms_nominal','cue_margin','cue_block','cue_window_w_px','cue_window_h_px','cue_style','cue_ring','cue_dim_alpha','cue_feather','cue_onset_delay_ms',
   'scale_frac','word_scale','box_scale','col_spacing','row_spacing','col_pitch_px','row_pitch_px','word_font_px',
   'err_mode','iti_ms','countdown_s','n_practice','n_trials','block_order_setting','block_sequence',
   'block_index','stroop_condition','trial_in_condition','phase','practice_round','trial_number','attempt_in_trial',
@@ -633,31 +627,31 @@ function applyCue(outer, S, x0, x1, y0, y1, Q) {
     outer.style.webkitMaskImage = o; outer.style.maskImage = o; outer.style.webkitMaskComposite = 'source-in'; outer.style.maskComposite = 'intersect';
   } else { outer.style.webkitMaskImage = 'none'; outer.style.maskImage = 'none'; }
 }
-// Jitter is stored as a fraction of the free room so it survives a resize; the word always stays inside the window.
+// 4 x 3 words = fence posts; the gaps form 3 x 2 squares. Pick at random one of the squares that has the
+// matching word at a corner; the spotlight covers that square's 4 words.
+function pickBlock(ans) {
+  const r = Math.floor(ans / NCOL), c = ans % NCOL, opts = [];
+  for (const br of [r - 1, r]) for (const bc of [c - 1, c]) if (br >= 0 && br <= NROW - 2 && bc >= 0 && bc <= NCOL - 2) opts.push([br, bc]);
+  return pick(opts);
+}
 function newCue(t, refTs) {
-  const S = state.settings;
-  // the spotlight reaches into the word above or below (random; only "below" on the first row, only "above" on the last)
-  const row = Math.floor(t.g.ans / NCOL), dir = row === 0 ? 1 : (row === NROW - 1 ? -1 : (Math.random() < 0.5 ? -1 : 1));
-  return { cell: t.g.ans, dir, jx: (Math.random() * 2 - 1) * S.cue_jitter, refTs, scheduledTs: refTs + S.cue_onset_delay_ms,
+  const S = state.settings, [br, bc] = pickBlock(t.g.ans);
+  return { cell: t.g.ans, br, bc, refTs, scheduledTs: refTs + S.cue_onset_delay_ms,
            status: 'pending', onsetRaf: null, onsetNow: null, offsetRaf: null, offsetNow: null, endReason: null, frames: 0 };
 }
-// Window: fully covers the matching word (plus a small margin) and reaches cue_n of the way into the word
-// above (dir -1) or below (dir +1), so it is never centred on the matching word. Horizontal jitter as before.
-function cueRect(S, cx0, cy0, P, R, font, word, jx, dir) {
-  const winW = S.cue_w * P, ww = textW([word], font) + font * 0.2, gh = font * 0.8, pad = font * 0.3;
-  const near = cy0 - dir * (gh / 2 + pad);                       // edge on the far side of the matching word
-  // edge inside the neighbouring word; pulled back by half the edge fade so the visible half-way point of the soft
-  // edge falls at the requested fraction of that word (never closer than the matching word's own margin)
-  const far = cy0 + dir * Math.max(gh / 2 + pad, R - gh / 2 + S.cue_n * gh - S.cue_feather_p * R / 2);
-  const y0 = Math.min(near, far), y1 = Math.max(near, far);
-  const ox = Math.max(0, (winW - ww) / 2) * jx, cy = (y0 + y1) / 2;
-  return { cx: cx0 + ox, cy, ox, oy: cy - cy0, winW, winH: y1 - y0 };
+// Smallest rectangle covering the 4 words of block (br, bc) plus the margin. xOf(col) / yOf(row) give word centres in px.
+function blockRect(S, xOf, yOf, words, font, br, bc) {
+  const w = i => textW([words[i]], font), m = S.cue_margin * font, gh = font * 0.8;
+  let x0 = Infinity, x1 = -Infinity;
+  for (const r of [br, br + 1]) { x0 = Math.min(x0, xOf(bc) - w(r * NCOL + bc) / 2); x1 = Math.max(x1, xOf(bc + 1) + w(r * NCOL + bc + 1) / 2); }
+  return { x0: x0 - m, x1: x1 + m, y0: yOf(br) - gh / 2 - m, y1: yOf(br + 1) + gh / 2 + m };
 }
 function positionCue(c) {
   const S = state.settings, lay = state.lay;
-  const r = cueRect(S, lay.cellX(c.cell), lay.cellY(c.cell), lay.P, lay.R, lay.font, state.trial.g.words[c.cell], c.jx, c.dir);
-  Object.assign(c, { cx: r.cx, cy: r.cy, offX: r.ox, offY: r.oy, winW: r.winW, winH: r.winH });
-  applyCue(cueEl, S, r.cx - r.winW / 2, r.cx + r.winW / 2, r.cy - r.winH / 2, r.cy + r.winH / 2, lay.R);
+  const b = blockRect(S, col => lay.cellX(col), row => lay.cellY(row * NCOL), state.trial.g.words, lay.font, c.br, c.bc);
+  Object.assign(c, { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, winW: b.x1 - b.x0, winH: b.y1 - b.y0 });
+  c.offX = c.cx - lay.cellX(c.cell); c.offY = c.cy - lay.cellY(c.cell);
+  applyCue(cueEl, S, b.x0, b.x1, b.y0, b.y1, lay.R);
 }
 function cueLoop(c, ts) {
   const t = state.trial; if (!state.running || !t || t.cue !== c) return;
@@ -728,7 +722,6 @@ function onPointerDown(e) {
   const row = {
     ...state.envRow, pointer_type: e.pointerType, viewport_w: window.innerWidth, viewport_h: window.innerHeight,
     col_pitch_px: r3(lay.P), row_pitch_px: r3(lay.R), word_font_px: r3(lay.font),
-    cue_window_w_px: S.condition === 'Controlled' ? r3(S.cue_w * lay.P) : '',
     block_index: state.blocks.indexOf(t.cond) + 1, stroop_condition: t.cond, trial_in_condition: t.inCond, phase: ph.phase, practice_round: ph.round, trial_number: t.number, attempt_in_trial: cell == null ? '' : t.attempts + 1,
     target_word: g.target, target_cell: g.ans + 1, target_row: Math.floor(g.ans / NCOL) + 1, target_col: g.ans % NCOL + 1, target_ink: g.inks[g.ans] || 'BLACK',
     grid_words: g.words.join(' '), grid_inks: g.inks.map(c => c || 'BLACK').join(' '),
@@ -763,7 +756,7 @@ function finalizeRows(ph) {
     if (!t) continue;
     row.first_attempt_correct = t.firstCorrect == null ? '' : (t.firstCorrect ? 1 : 0);
     if (c) Object.assign(row, {
-      cue_shown: c.onsetRaf != null ? 1 : 0, cue_window_center_x: r3(c.cx), cue_window_center_y: r3(c.cy), cue_offset_x_px: r3(c.offX), cue_offset_y_px: r3(c.offY), cue_direction: c.dir > 0 ? 'below' : 'above', cue_window_h_px: r3(c.winH),
+      cue_shown: c.onsetRaf != null ? 1 : 0, cue_window_center_x: r3(c.cx), cue_window_center_y: r3(c.cy), cue_offset_x_px: r3(c.offX), cue_offset_y_px: r3(c.offY), cue_block: `rows ${c.br + 1}-${c.br + 2}, cols ${c.bc + 1}-${c.bc + 2}`, cue_window_w_px: r3(c.winW), cue_window_h_px: r3(c.winH),
       cue_scheduled_ts: r3(c.scheduledTs), cue_onset_raf_ts: r3(c.onsetRaf), cue_onset_now: r3(c.onsetNow),
       cue_offset_raf_ts: r3(c.offsetRaf), cue_offset_now: r3(c.offsetNow),
       cue_duration_measured_ms: c.onsetRaf != null ? r3(c.offsetRaf != null ? c.offsetRaf - c.onsetRaf : c.offsetNow - c.onsetNow) : '',
@@ -913,12 +906,12 @@ $('toInstr').addEventListener('click', () => {
 /* ---------------- visual instructions ---------------- */
 // Figures are drawn with the same geometry (and current size/spacing settings) as the real task. 1 svg unit = U/300.
 // EX: how-to-play and spotlight demo (match on the left); EX2: "your turn" try (match on the right). Both neutral (black).
-const EX = { target: 'BLUE', words: ['ORANGE', 'PURPLE', 'GREEN', 'BLUE', 'PINK', 'RED', 'PINK', 'ORANGE', 'PURPLE', 'RED', 'GREEN', 'PINK'], inks: Array(12).fill(null), ans: 3, cueDir: 1 };
+const EX = { target: 'BLUE', words: ['ORANGE', 'PURPLE', 'GREEN', 'BLUE', 'PINK', 'RED', 'PINK', 'ORANGE', 'PURPLE', 'RED', 'GREEN', 'PINK'], inks: Array(12).fill(null), ans: 3, cueBlock: [1, 0] };
 // the how-to-play figure cycles the same grid through the three kinds of trial; the highlighted answer never changes
 const EX_INKS = { neutral: Array(12).fill(null), congruent: EX.words.slice(),
   incongruent: ['GREEN', 'BLUE', 'PINK', 'RED', 'ORANGE', 'BLUE', 'PURPLE', 'PINK', 'GREEN', 'ORANGE', 'PURPLE', 'BLUE'] };
 const EX_CAP = { neutral: 'Tap the word that matches the box', congruent: 'Words in color? Same task', incongruent: 'Colors don\u2019t match? Ignore the color' };
-const EX2 = { target: 'GREEN', words: ['PINK', 'RED', 'PURPLE', 'ORANGE', 'BLUE', 'PINK', 'RED', 'PURPLE', 'GREEN', 'BLUE', 'ORANGE', 'RED'], inks: Array(12).fill(null), ans: 8 };
+const EX2 = { target: 'GREEN', words: ['PINK', 'RED', 'PURPLE', 'ORANGE', 'BLUE', 'PINK', 'RED', 'PURPLE', 'GREEN', 'BLUE', 'ORANGE', 'RED'], inks: Array(12).fill(null), ans: 8, cueBlock: [1, 1] };
 // pointing hand (Material Icons "touch_app", Apache-2.0), 24x24, fingertip at (11.5, 5)
 const HAND = 'M10 7.5c0-.83.67-1.5 1.5-1.5S13 6.67 13 7.5v6h1.76c.19 0 .37.04.54.11l4.54 2.26c.53.22.91.76.91 1.38 0 .06-.01.13-.02.2l-.75 5.27c-.11.73-.69 1.28-1.44 1.28h-6.79c-.41 0-.79-.17-1.06-.44l-4.94-4.94.79-.8c.2-.2.48-.33.79-.33.09 0 .16.02.24.03l3.43.72V7.5z';
 const FU = 300;
@@ -988,13 +981,13 @@ function showInstr(n) {
   const acts = document.querySelector(n === 1 ? '#instr .actions' : '#instr2 .actions');
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   clearTimeout(instrTimer); acts.style.visibility = 'hidden'; acts.style.opacity = 0;
-  if (n === 1) instrTimer = setTimeout(() => { acts.style.transition = 'opacity .4s'; acts.style.visibility = 'visible'; acts.style.opacity = 1; }, reduce ? 0 : 7600);
+  if (n === 1) instrTimer = setTimeout(() => { acts.style.transition = 'opacity .4s'; acts.style.visibility = 'visible'; acts.style.opacity = 1; }, reduce ? 0 : 10600);
   show(n === 1 ? 'instr' : 'instr2');
   seqTok++;
   if (n === 1) runInstr1();
   if (n === 2) { placeDemoCue(); runInstr2(); }
 }
-// Screen 1: step 1, then step 2 (both stay on); then the same grid in matching colors, then in other colors, looping.
+// Screen 1: step 1, then step 2 (both stay on); then the same grid in matching colors, then in other colors, looping (4 s each).
 function runInstr1() {
   const tok = seqTok, box = $('fig1'), cap = $('instrCap');
   const q = (ms, fn) => setTimeout(() => { if (tok === seqTok && $('instr').classList.contains('active')) fn(); }, ms);
@@ -1003,18 +996,18 @@ function runInstr1() {
     box.querySelectorAll('text.gw').forEach(t => { const c = EX_INKS[k][+t.dataset.i]; t.setAttribute('fill', c ? INK[c] : BLACK); }); };
   cap.textContent = EX_CAP.neutral; cap.style.opacity = 1;
   q(400, () => set('.ph-s1', true));
-  q(1800, () => set('.ph-s2', true));
+  q(2800, () => set('.ph-s2', true));
   const order = ['congruent', 'incongruent', 'neutral'];
-  (function cycle(i, at) { q(at, () => { kind(order[i % 3]); cycle(i + 1, 3000); }); })(0, 4400);
+  (function cycle(i, at) { q(at, () => { kind(order[i % 3]); cycle(i + 1, 4000); }); })(0, 6400);
 }
-// Demo spotlight = the real cue (full-screen overlay, same settings), centred on the example's matching word.
+// Demo spotlight = the real cue (full-screen overlay, same settings) over a 4-word block containing the example's matching word.
 function placeDemoCue() {
   const S = state.settings, svg = $('fig2').querySelector('svg'), ex = state.demoEx; if (!svg || !ex) return;
   const vb = svg.viewBox.baseVal, r = svg.getBoundingClientRect(), sc = Math.min(r.width / vb.width, r.height / vb.height);
   const ox = r.left + (r.width - vb.width * sc) / 2, oy = r.top + (r.height - vb.height * sc) / 2;
-  const f = figGeom(S), cx = ox + (f.X(ex.ans) - vb.x) * sc, cy = oy + (f.Y(ex.ans) - vb.y) * sc;
-  const P = f.g.k * f.u * sc, R = f.rowP * sc, c = cueRect(S, cx, cy, P, R, f.wf * sc, ex.words[ex.ans], 0, ex.cueDir || 1);
-  applyCue($('demoCue'), S, c.cx - c.winW / 2, c.cx + c.winW / 2, c.cy - c.winH / 2, c.cy + c.winH / 2, R);
+  const f = figGeom(S), [br, bc] = ex.cueBlock || pickBlock(ex.ans);
+  const b = blockRect(S, col => ox + (f.X(col) - vb.x) * sc, row => oy + (f.Y(row * NCOL) - vb.y) * sc, ex.words, f.wf * sc, br, bc);
+  applyCue($('demoCue'), S, b.x0, b.x1, b.y0, b.y1, f.rowP * sc);
 }
 $('instrOk').addEventListener('click', () => { if (state.settings.condition === 'Controlled') showInstr(2); else beginSession(); });
 $('instrRepeat').addEventListener('click', () => showInstr(1));
@@ -1046,7 +1039,7 @@ function startTry(tok) {
   q(S.cue_onset_delay_ms, () => { d.classList.add('on'); setTimeout(() => d.classList.remove('on'), S.cue_duration_ms); });
   const t1 = S.cue_onset_delay_ms + S.cue_duration_ms + 700;
   q(t1, () => set('.ph-s1', true));
-  q(t1 + 1500, () => { set('.ph-s2', true); const a = document.querySelector('#instr2 .actions'); a.style.transition = 'opacity .4s'; a.style.visibility = 'visible'; a.style.opacity = 1; });
+  q(t1 + 2500, () => { set('.ph-s2', true); const a = document.querySelector('#instr2 .actions'); a.style.transition = 'opacity .4s'; a.style.visibility = 'visible'; a.style.opacity = 1; });
 }
 $('fig2').addEventListener('pointerdown', e => {
   if (!state.tryArmed || state.tryTok !== seqTok) return;
@@ -1079,8 +1072,8 @@ function beginSession() {
   state.envRow = {
     session_id: S.session_id, session_start_iso: state.sessionStartIso, task: 'Stroop', device_category: S.device_category, ...browserInfo(),
     condition: S.condition, cue_type: C ? (S.cue_style === 'ring' ? 'rect_dimming_ring' : 'rect_peripheral_dimming_fullscreen') : '', cue_duration_ms_nominal: C ? S.cue_duration_ms : '',
-    cue_window_w: C ? S.cue_w : '', cue_neighbor_cover: C ? S.cue_n : '', cue_style: C ? S.cue_style : '', cue_ring: C && S.cue_style === 'ring' ? S.cue_ring_p : '', cue_dim_alpha: C ? S.cue_dim_alpha : '',
-    cue_feather: C ? S.cue_feather_p : '', cue_jitter: C ? S.cue_jitter : '', cue_onset_delay_ms: C ? S.cue_onset_delay_ms : '',
+    cue_margin: C ? S.cue_margin : '', cue_style: C ? S.cue_style : '', cue_ring: C && S.cue_style === 'ring' ? S.cue_ring_p : '', cue_dim_alpha: C ? S.cue_dim_alpha : '',
+    cue_feather: C ? S.cue_feather_p : '', cue_onset_delay_ms: C ? S.cue_onset_delay_ms : '',
     scale_frac: S.scale_frac, word_scale: S.word_scale, box_scale: S.box_scale, col_spacing: S.col_spacing, row_spacing: S.row_spacing,
     err_mode: S.err_mode, iti_ms: S.iti_ms, countdown_s: S.countdown_s, n_practice: S.n_practice, n_trials: S.n_trials,
     block_order_setting: S.block_order, block_sequence: state.blocks.join('>')
